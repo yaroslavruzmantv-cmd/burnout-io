@@ -57,11 +57,11 @@ const BOT_COLORS = [
 // Косметика для головы.
 const HEAD_ITEMS = [
   'none', 'hat', 'glasses', 'crown', 'halo', 'ears', 'horns', 'antenna', 'spikes',
-  'santa', 'antlers', 'icecrown', 'tinsel'
+  'santa', 'antlers', 'icecrown'
 ];
 const HEAD_POOL = [
   'none', 'none', 'hat', 'glasses', 'crown', 'halo', 'ears', 'horns',
-  'antenna', 'spikes', 'santa', 'antlers', 'icecrown', 'tinsel'
+  'antenna', 'spikes', 'santa', 'antlers', 'icecrown'
 ];
 // Ключи переводов для косметики головы: js/i18n.js.
 const HEAD_LABEL_KEYS = {
@@ -76,8 +76,7 @@ const HEAD_LABEL_KEYS = {
   spikes: 'accSpikes',
   santa: 'accSanta',
   antlers: 'accAntlers',
-  icecrown: 'accIceCrown',
-  tinsel: 'accTinsel'
+  icecrown: 'accIceCrown'
 };
 
 // Шлейфы: стиль, цвета, размер и форма частиц.
@@ -995,7 +994,6 @@ function getAccessoryTop(accessory, r) {
     case 'santa': return r * 2.05;
     case 'antlers': return r * 1.95;
     case 'icecrown': return r * 1.5;
-    case 'tinsel': return r * 1.42;
     default: return r;
   }
 }
@@ -1181,20 +1179,23 @@ function drawAccessory(p, x, y, r) {
     }
     // ===== Новогодняя косметика =====
     case 'santa': {
-      const brimY = y - r * 0.82;
+      const brimY = y - r * 0.76;
+      // Красный колпак: конус с загибом вправо.
       ctx.fillStyle = '#e63946';
       ctx.beginPath();
-      ctx.moveTo(x - r * 0.8, brimY);
-      ctx.quadraticCurveTo(x - r * 0.2, y - r * 2.05, x + r * 0.58, y - r * 1.72);
-      ctx.quadraticCurveTo(x + r * 0.15, y - r * 1.2, x + r * 0.75, brimY);
+      ctx.moveTo(x - r * 0.86, brimY);
+      ctx.quadraticCurveTo(x - r * 0.5, y - r * 1.85, x + r * 0.2, y - r * 1.95);
+      ctx.quadraticCurveTo(x + r * 0.42, y - r * 1.25, x + r * 0.86, brimY);
       ctx.closePath();
       ctx.fill();
+      // Белая опушка.
       ctx.fillStyle = '#f6f7ff';
       ctx.beginPath();
-      ctx.ellipse(x, brimY, r * 0.95, r * 0.24, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, brimY, r * 0.98, r * 0.25, 0, 0, Math.PI * 2);
       ctx.fill();
+      // Помпон на кончике.
       ctx.beginPath();
-      ctx.arc(x + r * 0.64, y - r * 1.76, r * 0.27, 0, Math.PI * 2);
+      ctx.arc(x + r * 0.24, y - r * 1.98, r * 0.3, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
@@ -1257,23 +1258,6 @@ function drawAccessory(p, x, y, r) {
         ctx.arc(x + i * r * 0.32, yy + r * 0.02, r * 0.055, 0, Math.PI * 2);
         ctx.fill();
       }
-      break;
-    }
-    case 'tinsel': {
-      // Гирлянда из лампочек вокруг головы.
-      const bulbs = ['#ff5c5c', '#ffd166', '#5ce68a', '#66c4ff', '#e08cff'];
-      for (let i = 0; i < 12; i++) {
-        const a = -Math.PI * 0.92 + (i / 11) * Math.PI * 0.84;
-        const bx = x + Math.cos(a) * r * 1.05;
-        const by = y - r * 0.35 + Math.sin(a) * r * 0.72;
-        ctx.fillStyle = bulbs[i % bulbs.length];
-        ctx.shadowColor = bulbs[i % bulbs.length];
-        ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.arc(bx, by, r * 0.11, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.shadowBlur = 0;
       break;
     }
   }
@@ -2182,28 +2166,18 @@ function closeSettings() {
   syncBackGuard();
 }
 
-// Косметика открывается из главного меню и из паузы.
-let cosmeticsOpenedFrom = 'menu';
-
-function openCosmetics(from) {
+// Косметика меняется только в главном меню, до старта матча.
+function openCosmetics() {
+  if (running && !gameEnded) return;
   initAudio();
-  cosmeticsOpenedFrom = from || 'menu';
   initCosmeticsPickers();
   applySettingsToUI();
-  if (cosmeticsOpenedFrom === 'pause') {
-    document.getElementById('pauseModal').classList.remove('show');
-  }
   document.getElementById('cosmeticsModal').classList.add('show');
-  updateSnow();
   syncBackGuard();
 }
 
 function closeCosmetics() {
   document.getElementById('cosmeticsModal').classList.remove('show');
-  if (cosmeticsOpenedFrom === 'pause') {
-    document.getElementById('pauseModal').classList.add('show');
-    updateSnow();
-  }
   syncBackGuard();
 }
 
