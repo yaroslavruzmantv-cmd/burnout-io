@@ -87,8 +87,8 @@
     <label class="menu-label" style="margin-top: 12px;" data-i18n="colorLabel">Ваш цвет</label>
     <div class="color-picker" id="colorPicker"></div>
 
-    <label class="menu-label" data-i18n="accLabel">Ваш аксессуар</label>
-    <div class="acc-picker" id="accPicker"></div>
+    <button class="menu-btn-cosmetics" onclick="openCosmetics('menu')" data-i18n-html="btnCosmetics">🎨 Косметика</button>
+    <div class="cos-summary" id="cosSummary"></div>
 
     <button class="menu-btn-play" onclick="startFromMenu()" data-i18n="btnPlay">Играть</button>
     <button class="menu-btn-rules" onclick="openRules()" data-i18n="btnRules">Правила игры</button>
@@ -104,6 +104,7 @@
     <h2 data-i18n="pauseTitle">Пауза</h2>
     <button class="pause-btn primary" onclick="closePauseMenu()" data-i18n="pauseResume">Продолжить</button>
     <button class="pause-btn secondary" onclick="openSettings('pause')" data-i18n="pauseSettings">Настройки</button>
+    <button class="pause-btn secondary" onclick="openCosmetics('pause')" data-i18n-html="btnCosmetics">🎨 Косметика</button>
     <button class="pause-btn secondary" onclick="openRules()" data-i18n="pauseRules">Правила игры</button>
     <button class="pause-btn danger" onclick="exitToMainMenu()" data-i18n="pauseExit">Выйти в главное меню</button>
   </div>
@@ -184,6 +185,27 @@
     <div class="settings-actions">
       <button class="settings-reset" onclick="resetSettings()" data-i18n="btnReset">Сброс</button>
       <button id="settingsCloseBtn" class="settings-close" onclick="closeSettings()" data-i18n="btnDone">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div id="cosmeticsModal">
+  <div class="cos-card">
+    <div class="ny-garland" aria-hidden="true"></div>
+    <div class="ny-header"><span class="ny-tree">🎄</span><span class="ny-text" data-i18n="ny">Новый год 2027</span></div>
+    <h2 data-i18n="cosTitle">Косметика</h2>
+    <div class="cos-tabs">
+      <button class="cos-tab selected" data-tab="head" onclick="switchCosTab('head')" data-i18n="cosHead">Голова</button>
+      <button class="cos-tab" data-tab="trail" onclick="switchCosTab('trail')" data-i18n="cosTrail">Шлейф</button>
+    </div>
+    <div class="cos-pane" id="cosPaneHead">
+      <div class="cos-grid" id="headPicker"></div>
+    </div>
+    <div class="cos-pane" id="cosPaneTrail" hidden>
+      <div class="cos-grid" id="trailPicker"></div>
+    </div>
+    <div class="settings-actions">
+      <button class="settings-close" onclick="closeCosmetics()" data-i18n="btnDone">Готово</button>
     </div>
   </div>
 </div>

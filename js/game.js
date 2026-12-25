@@ -54,20 +54,49 @@ const BOT_COLORS = [
   '#ff9966', '#e066ff', '#ffbb33', '#00ffd5', '#ff66cc'
 ];
 
-const ACCESSORIES = ['none', 'hat', 'glasses', 'crown', 'halo', 'trail', 'ears', 'horns', 'antenna', 'spikes'];
-const ACC_POOL = ['none', 'none', 'hat', 'glasses', 'crown', 'halo', 'trail', 'ears', 'horns', 'antenna', 'spikes'];
-// Ключи переводов для аксессуаров: js/i18n.js.
-const ACC_LABEL_KEYS = {
+// Косметика для головы.
+const HEAD_ITEMS = [
+  'none', 'hat', 'glasses', 'crown', 'halo', 'ears', 'horns', 'antenna', 'spikes',
+  'santa', 'antlers', 'icecrown', 'tinsel'
+];
+const HEAD_POOL = [
+  'none', 'none', 'hat', 'glasses', 'crown', 'halo', 'ears', 'horns',
+  'antenna', 'spikes', 'santa', 'antlers', 'icecrown', 'tinsel'
+];
+// Ключи переводов для косметики головы: js/i18n.js.
+const HEAD_LABEL_KEYS = {
   none: 'accNone',
   hat: 'accHat',
   glasses: 'accGlasses',
   crown: 'accCrown',
   halo: 'accHalo',
-  trail: 'accTrail',
   ears: 'accEars',
   horns: 'accHorns',
   antenna: 'accAntenna',
-  spikes: 'accSpikes'
+  spikes: 'accSpikes',
+  santa: 'accSanta',
+  antlers: 'accAntlers',
+  icecrown: 'accIceCrown',
+  tinsel: 'accTinsel'
+};
+
+// Шлейфы: стиль, цвета, размер и форма частиц.
+const TRAILS = ['none', 'spark', 'snow', 'fire', 'ice', 'garland'];
+const TRAIL_POOL = ['none', 'none', 'spark', 'snow', 'fire', 'ice', 'garland'];
+const TRAIL_LABEL_KEYS = {
+  none: 'trailNone',
+  spark: 'trailSpark',
+  snow: 'trailSnow',
+  fire: 'trailFire',
+  ice: 'trailIce',
+  garland: 'trailGarland'
+};
+const TRAIL_STYLES = {
+  spark: { colors: ['255, 235, 120', '255, 200, 60'], r: [2, 4.5], life: 0.5, shape: 'circle' },
+  snow: { colors: ['235, 245, 255', '255, 255, 255', '190, 225, 255'], r: [1.8, 4], life: 0.8, shape: 'flake' },
+  fire: { colors: ['255, 130, 40', '255, 90, 30', '255, 200, 70'], r: [2.5, 5.5], life: 0.45, shape: 'circle' },
+  ice: { colors: ['130, 220, 255', '200, 240, 255', '90, 190, 255'], r: [2.2, 4.6], life: 0.7, shape: 'diamond' },
+  garland: { colors: ['255, 90, 90', '255, 210, 80', '90, 230, 140', '100, 190, 255', '230, 130, 255'], r: [2, 4], life: 0.65, shape: 'circle' }
 };
 
 const DEFAULT_SETTINGS = {
@@ -84,7 +113,8 @@ const DEFAULT_SETTINGS = {
   grid: true,
   bob: true,
   color: PLAYER_COLORS[0],
-  accessory: 'none'
+  head: 'none',
+  trail: 'none'
 };
 
 // ===== Утилиты =====
@@ -163,11 +193,13 @@ function t(key, vars) {
 }
 
 function loadSettings() {
+  let parsedLegacyAccessory = null;
   try {
     const raw = localStorage.getItem('burnout_settings');
     if (raw) {
       const parsed = JSON.parse(raw);
       settings = { ...DEFAULT_SETTINGS, ...parsed };
+      parsedLegacyAccessory = parsed.accessory || null;
       if (IS_TOUCH && ['mouse', 'keyboard', 'touch'].indexOf(parsed.controls) !== -1) {
         settings.controls = 'joystick';
       }
@@ -183,6 +215,18 @@ function loadSettings() {
   }
   normalizeControls();
   if (settings.lang !== 'ru' && settings.lang !== 'en') settings.lang = 'ru';
+  // Старые настройки хранили аксессуар в accessory. Переносим его.
+  if (parsedLegacyAccessory) {
+    if (parsedLegacyAccessory === 'trail') {
+      settings.head = 'none';
+      settings.trail = 'spark';
+    } else {
+      settings.head = parsedLegacyAccessory;
+    }
+    delete settings.accessory;
+  }
+  if (HEAD_ITEMS.indexOf(settings.head) === -1) settings.head = 'none';
+  if (TRAILS.indexOf(settings.trail) === -1) settings.trail = 'none';
 }
 
 function saveSettings() {
@@ -220,8 +264,33 @@ function applySettingsToUI() {
     el.classList.toggle('selected', el.dataset.color === settings.color);
   });
 
-  document.querySelectorAll('.acc-btn').forEach(el => {
-    el.classList.toggle('selected', el.dataset.acc === (settings.accessory || 'none'));
+  document.querySelectorAll('.head-btn').forEach(el => {
+    el.classList.toggle('selected', el.dataset.head === settings.head);
+  });
+  document.querySelectorAll('.trail-btn').forEach(el => {
+    el.classList.toggle('selected', el.dataset.trail === settings.trail);
+  });
+  updateCosSummary();
+}
+
+// Строка под кнопкой косметики в главном меню: что выбрано сейчас.
+function updateCosSummary() {
+  const el = document.getElementById('cosSummary');
+  if (!el) return;
+  const head = t(HEAD_LABEL_KEYS[settings.head] || 'accNone');
+  const trail = t(TRAIL_LABEL_KEYS[settings.trail] || 'trailNone');
+  el.textContent = `${t('cosHeadNow')}: ${head} · ${t('cosTrailNow')}: ${trail}`;
+}
+
+// Косметика: две вкладки — голова и шлейф.
+function switchCosTab(tab) {
+  const isHead = tab !== 'trail';
+  const headPane = document.getElementById('cosPaneHead');
+  const trailPane = document.getElementById('cosPaneTrail');
+  if (headPane) headPane.hidden = !isHead;
+  if (trailPane) trailPane.hidden = isHead;
+  document.querySelectorAll('.cos-tab').forEach(el => {
+    el.classList.toggle('selected', el.dataset.tab === (isHead ? 'head' : 'trail'));
   });
 }
 
@@ -280,22 +349,42 @@ function initColorPicker() {
   });
 }
 
-function initAccessoryPicker() {
-  const picker = document.getElementById('accPicker');
-  picker.innerHTML = '';
-  ACCESSORIES.forEach(acc => {
-    const btn = document.createElement('button');
-    btn.className = 'acc-btn';
-    btn.dataset.acc = acc;
-    btn.textContent = t(ACC_LABEL_KEYS[acc]);
-    if (acc === (settings.accessory || 'none')) btn.classList.add('selected');
-    btn.onclick = () => {
-      settings.accessory = acc;
-      saveSettings();
-      applySettingsToUI();
-    };
-    picker.appendChild(btn);
-  });
+function initCosmeticsPickers() {
+  const headPicker = document.getElementById('headPicker');
+  if (headPicker) {
+    headPicker.innerHTML = '';
+    HEAD_ITEMS.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'cos-item head-btn';
+      btn.dataset.head = item;
+      btn.textContent = t(HEAD_LABEL_KEYS[item]);
+      if (item === settings.head) btn.classList.add('selected');
+      btn.onclick = () => {
+        settings.head = item;
+        saveSettings();
+        applySettingsToUI();
+      };
+      headPicker.appendChild(btn);
+    });
+  }
+  const trailPicker = document.getElementById('trailPicker');
+  if (trailPicker) {
+    trailPicker.innerHTML = '';
+    TRAILS.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'cos-item trail-btn';
+      btn.dataset.trail = item;
+      btn.textContent = t(TRAIL_LABEL_KEYS[item]);
+      if (item === settings.trail) btn.classList.add('selected');
+      btn.onclick = () => {
+        settings.trail = item;
+        saveSettings();
+        applySettingsToUI();
+      };
+      trailPicker.appendChild(btn);
+    });
+  }
+  switchCosTab('head');
 }
 
 // ===== Аудио =====
@@ -605,6 +694,15 @@ window.addEventListener('keydown', e => {
   const resultOpen = document.getElementById('resultModal').classList.contains('show');
   const rulesOpen = document.getElementById('rulesModal').classList.contains('show');
   const settingsOpenNow = document.getElementById('settingsModal').classList.contains('show');
+  const cosmeticsOpenNow = document.getElementById('cosmeticsModal').classList.contains('show');
+
+  if (cosmeticsOpenNow) {
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      closeCosmetics();
+      return;
+    }
+  }
 
   // Enter работает только в окне поражения. В остальных местах — только Esc.
   if (rulesOpen) {
@@ -842,10 +940,33 @@ function renderEffects(left, right, top, bottom) {
   for (const p of particles) {
     if (!inView(p.x, p.y, l, r, t, b, p.r + 4)) continue;
     const alpha = clamp(p.life / p.maxLife, 0, 1);
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r * alpha, 0, Math.PI * 2);
+    const pr = p.r * alpha;
     ctx.fillStyle = `rgba(${p.color}, ${alpha})`;
-    ctx.fill();
+    if (p.shape === 'flake' || p.shape === 'diamond') {
+      ctx.beginPath();
+      if (p.shape === 'flake') {
+        // Снежинка: три пересечённые линии.
+        ctx.lineWidth = Math.max(1, pr * 0.45);
+        ctx.strokeStyle = `rgba(${p.color}, ${alpha})`;
+        for (let a = 0; a < 3; a++) {
+          const ang = (a / 3) * Math.PI;
+          ctx.moveTo(p.x - Math.cos(ang) * pr, p.y - Math.sin(ang) * pr);
+          ctx.lineTo(p.x + Math.cos(ang) * pr, p.y + Math.sin(ang) * pr);
+        }
+        ctx.stroke();
+      } else {
+        // Ледяной осколок: повёрнутый квадрат.
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-pr, -pr, pr * 2, pr * 2);
+        ctx.restore();
+      }
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, pr, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   for (const n of dmgNumbers) {
     if (!inView(n.x, n.y, l, r, t, b, 40)) continue;
@@ -871,12 +992,16 @@ function getAccessoryTop(accessory, r) {
     case 'horns': return r * 1.65;
     case 'antenna': return r * 1.68;
     case 'spikes': return r * 1.28;
+    case 'santa': return r * 2.05;
+    case 'antlers': return r * 1.95;
+    case 'icecrown': return r * 1.5;
+    case 'tinsel': return r * 1.42;
     default: return r;
   }
 }
 
 function drawAccessory(p, x, y, r) {
-  switch (p.accessory) {
+  switch (p.head) {
     case 'hat': {
       const topY = y - r - 16;
       const brimY = y - r * 0.82;
@@ -1054,6 +1179,125 @@ function drawAccessory(p, x, y, r) {
       }
       break;
     }
+    // ===== Новогодняя косметика =====
+    case 'santa': {
+      const brimY = y - r * 0.82;
+      ctx.fillStyle = '#e63946';
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.8, brimY);
+      ctx.quadraticCurveTo(x - r * 0.2, y - r * 2.05, x + r * 0.58, y - r * 1.72);
+      ctx.quadraticCurveTo(x + r * 0.15, y - r * 1.2, x + r * 0.75, brimY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f6f7ff';
+      ctx.beginPath();
+      ctx.ellipse(x, brimY, r * 0.95, r * 0.24, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + r * 0.64, y - r * 1.76, r * 0.27, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'antlers': {
+      ctx.strokeStyle = '#8a5a33';
+      ctx.lineWidth = Math.max(2, r * 0.12);
+      ctx.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const bx = x + side * r * 0.45;
+        const by = y - r * 0.75;
+        const tx = x + side * r * 0.85;
+        const ty = y - r * 1.6;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + side * r * 0.62, y - r * 1.15);
+        ctx.lineTo(x + side * r * 0.3, y - r * 1.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + side * r * 0.76, y - r * 1.4);
+        ctx.lineTo(x + side * r * 1.05, y - r * 1.82);
+        ctx.stroke();
+      }
+      // Снег на кончиках рогов.
+      ctx.fillStyle = '#eef6ff';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(x + side * r * 0.85, y - r * 1.6, r * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + side * r * 1.05, y - r * 1.82, r * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'icecrown': {
+      const yy = y - r * 0.95;
+      ctx.fillStyle = 'rgba(150, 230, 255, 0.9)';
+      ctx.strokeStyle = 'rgba(220, 250, 255, 0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = '#7fe4ff';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.8, yy);
+      ctx.lineTo(x - r * 0.55, yy - r * 0.55);
+      ctx.lineTo(x - r * 0.28, yy - r * 0.18);
+      ctx.lineTo(x, yy - r * 0.75);
+      ctx.lineTo(x + r * 0.28, yy - r * 0.18);
+      ctx.lineTo(x + r * 0.55, yy - r * 0.55);
+      ctx.lineTo(x + r * 0.8, yy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.arc(x + i * r * 0.32, yy + r * 0.02, r * 0.055, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'tinsel': {
+      // Гирлянда из лампочек вокруг головы.
+      const bulbs = ['#ff5c5c', '#ffd166', '#5ce68a', '#66c4ff', '#e08cff'];
+      for (let i = 0; i < 12; i++) {
+        const a = -Math.PI * 0.92 + (i / 11) * Math.PI * 0.84;
+        const bx = x + Math.cos(a) * r * 1.05;
+        const by = y - r * 0.35 + Math.sin(a) * r * 0.72;
+        ctx.fillStyle = bulbs[i % bulbs.length];
+        ctx.shadowColor = bulbs[i % bulbs.length];
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(bx, by, r * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      break;
+    }
+  }
+}
+
+// Частицы шлейфа за игроком или ботом.
+function spawnTrailParticles(p) {
+  const style = TRAIL_STYLES[p.trail];
+  if (!style) return;
+  if (particles.length > 420) return;
+  const count = p.isPlayer ? 2 : 1;
+  for (let k = 0; k < count; k++) {
+    const color = style.colors[(Math.random() * style.colors.length) | 0];
+    particles.push({
+      x: p.x + rand(-6, 6),
+      y: p.y + rand(-6, 6),
+      vx: -p.vx * 18 + rand(-10, 10),
+      vy: -p.vy * 18 + rand(-10, 10),
+      r: rand(style.r[0], style.r[1]),
+      life: style.life,
+      maxLife: style.life,
+      color,
+      shape: style.shape
+    });
   }
 }
 
@@ -1076,9 +1320,12 @@ class Player {
       this.color = customColor || BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)];
     }
 
-    this.accessory = isPlayer
-      ? (settings.accessory || 'none')
-      : ACC_POOL[Math.floor(Math.random() * ACC_POOL.length)];
+    this.head = isPlayer
+      ? settings.head
+      : HEAD_POOL[Math.floor(Math.random() * HEAD_POOL.length)];
+    this.trail = isPlayer
+      ? settings.trail
+      : (Math.random() < 0.22 ? TRAIL_POOL[Math.floor(Math.random() * TRAIL_POOL.length)] : 'none');
 
     this.radius = 22;
     this.dashTimer = 0;
@@ -1223,19 +1470,8 @@ class Player {
     this.x += this.vx * dt * 60;
     this.y += this.vy * dt * 60;
 
-    if (this.accessory === 'trail' && (Math.abs(this.vx) > 0.5 || Math.abs(this.vy) > 0.5)) {
-      for (let k = 0; k < 2; k++) {
-        particles.push({
-          x: this.x + rand(-6, 6),
-          y: this.y + rand(-6, 6),
-          vx: -this.vx * 18 + rand(-10, 10),
-          vy: -this.vy * 18 + rand(-10, 10),
-          r: rand(3, 7),
-          life: 0.55,
-          maxLife: 0.55,
-          color: hexToRgbStr(this.color)
-        });
-      }
+    if (this.trail !== 'none' && (Math.abs(this.vx) > 0.5 || Math.abs(this.vy) > 0.5)) {
+      spawnTrailParticles(this);
     }
 
     if (this.temp >= BURNOUT_TEMP) {
@@ -1485,7 +1721,7 @@ class Player {
 
     drawAccessory(this, this.x, drawY, r);
 
-    const nameLift = getAccessoryTop(this.accessory, r) + 14;
+    const nameLift = getAccessoryTop(this.head, r) + 14;
 
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 13px Inter, Arial, sans-serif';
@@ -1884,6 +2120,7 @@ function topModal() {
     const el = document.getElementById(id);
     return !!el && el.classList.contains('show');
   };
+  if (isOpen('cosmeticsModal')) return 'cosmetics';
   if (isOpen('settingsModal')) return 'settings';
   if (isOpen('rulesModal')) return 'rules';
   if (isOpen('resultModal')) return 'result';
@@ -1892,7 +2129,8 @@ function topModal() {
 }
 
 function closeModalByKind(kind) {
-  if (kind === 'settings') closeSettings();
+  if (kind === 'cosmetics') closeCosmetics();
+  else if (kind === 'settings') closeSettings();
   else if (kind === 'rules') closeRules();
   else if (kind === 'result') exitToMainMenu();
   else if (kind === 'pause') closePauseMenu();
@@ -1944,6 +2182,31 @@ function closeSettings() {
   syncBackGuard();
 }
 
+// Косметика открывается из главного меню и из паузы.
+let cosmeticsOpenedFrom = 'menu';
+
+function openCosmetics(from) {
+  initAudio();
+  cosmeticsOpenedFrom = from || 'menu';
+  initCosmeticsPickers();
+  applySettingsToUI();
+  if (cosmeticsOpenedFrom === 'pause') {
+    document.getElementById('pauseModal').classList.remove('show');
+  }
+  document.getElementById('cosmeticsModal').classList.add('show');
+  updateSnow();
+  syncBackGuard();
+}
+
+function closeCosmetics() {
+  document.getElementById('cosmeticsModal').classList.remove('show');
+  if (cosmeticsOpenedFrom === 'pause') {
+    document.getElementById('pauseModal').classList.add('show');
+    updateSnow();
+  }
+  syncBackGuard();
+}
+
 function openRules() {
   initAudio();
   document.getElementById('rulesModal').classList.add('show');
@@ -1981,12 +2244,13 @@ function exitToMainMenu() {
   if (wasRunning) YandexSDK.gameplayStop();
   document.getElementById('pauseModal').classList.remove('show');
   document.getElementById('settingsModal').classList.remove('show');
+  document.getElementById('cosmeticsModal').classList.remove('show');
   document.getElementById('rulesModal').classList.remove('show');
   document.getElementById('resultModal').classList.remove('show');
   document.getElementById('mainMenu').classList.remove('hidden');
   document.getElementById('ingameSettingsIcon').style.display = 'none';
   initColorPicker();
-  initAccessoryPicker();
+  initCosmeticsPickers();
   applySettingsToUI();
   updateSnow();
   syncBackGuard();
@@ -2519,7 +2783,7 @@ window.onLanguageChanged = function () {
   if (!window.I18N) return;
   initLangSelect();
   initControlSelect();
-  initAccessoryPicker();
+  initCosmeticsPickers();
   applySettingsToUI();
 };
 
@@ -2528,7 +2792,7 @@ initLangSelect();
 initControlSelect();
 applySettingsToUI();
 initColorPicker();
-initAccessoryPicker();
+initCosmeticsPickers();
 initSnow();
 document.getElementById('ingameSettingsIcon').style.display = 'none';
 
