@@ -172,8 +172,10 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 18px;
   padding: 32px 40px;
-  min-width: 340px;
+  min-width: min(340px, 100%);
   max-width: 92vw;
+  max-height: 92vh;
+  overflow-y: auto;
   text-align: center;
   box-shadow: 0 20px 60px rgba(0,0,0,0.7);
   animation: slideUp 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
@@ -268,7 +270,7 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 22px;
   padding: 36px 44px;
-  min-width: 420px; max-width: 90vw;
+  min-width: min(420px, 100%); max-width: 90vw;
   max-height: 92vh;
   overflow-y: auto;
   box-shadow: 0 25px 80px rgba(0,0,0,0.7);
@@ -489,7 +491,7 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
   background: linear-gradient(160deg, #1c1c2e, #12121c);
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 18px; padding: 36px 44px;
-  min-width: 480px; max-width: 92vw;
+  min-width: min(480px, 100%); max-width: 92vw;
   max-height: 92vh; overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0,0,0,0.6);
   animation: slideUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2);
@@ -903,4 +905,18 @@ body.in-yandex .rules-card {
   .rules-card { padding: 12px 16px; max-height: 96vh; }
   .rules-card h2 { font-size: 18px; margin-bottom: 8px; }
   .rule-item { font-size: 12px; padding: 5px 8px; }
+}
+
+/* ===== Влезаем в экран телефона =====
+   100vh больше видимой высоты: панели браузера и Яндекса. Поэтому карточки
+   ограничиваем по dvh и разрешаем прокрутку, чтобы низ не обрезался. */
+@supports (height: 100dvh) {
+  .menu-card,
+  .pause-card,
+  .settings-card,
+  .rules-card,
+  .modal-card {
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
 }

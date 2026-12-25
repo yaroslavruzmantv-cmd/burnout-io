@@ -109,7 +109,6 @@ function escapeHtml(s) {
 // ===== Настройки =====
 let settings = { ...DEFAULT_SETTINGS };
 let settingsOpenedFrom = 'menu';
-let rulesOpenedFrom = 'menu';
 
 // На телефоне доступны только сенсорные способы: джойстик или касание.
 const CONTROL_OPTIONS_TOUCH = [
@@ -570,56 +569,26 @@ window.addEventListener('keydown', e => {
   const resultOpen = document.getElementById('resultModal').classList.contains('show');
   const rulesOpen = document.getElementById('rulesModal').classList.contains('show');
   const settingsOpenNow = document.getElementById('settingsModal').classList.contains('show');
-  const menuOpen = !document.getElementById('mainMenu').classList.contains('hidden');
 
+  // Enter в игре не используется: только Esc.
   if (rulesOpen) {
-    // Esc — назад (в паузу или в меню). Enter — сразу продолжить игру.
     if (e.code === 'Escape') {
       e.preventDefault();
       closeRules();
-      return;
-    }
-    if (e.code === 'Enter') {
-      e.preventDefault();
-      const fromPause = rulesOpenedFrom === 'pause';
-      closeRules();
-      if (fromPause && running && !gameEnded) closePauseMenu();
-      else if (menuOpen) startFromMenu();
       return;
     }
   }
 
   if (settingsOpenNow) {
-    const onSelect = e.target.id === 'controlSelect';
-    // Esc — закрыть настройки. Повторный Esc уже снимет паузу.
+    // Esc — закрыть настройки и вернуться туда, откуда их открыли.
     if (e.code === 'Escape') {
       e.preventDefault();
       closeSettings();
       return;
     }
-    // Enter — сразу продолжить игру, не возвращаясь в меню паузы.
-    if (e.code === 'Enter' && !onSelect) {
-      e.preventDefault();
-      const fromPause = settingsOpenedFrom === 'pause';
-      closeSettings();
-      if (fromPause && running && !gameEnded) closePauseMenu();
-      else if (menuOpen) startFromMenu();
-      return;
-    }
-  }
-
-  if (menuOpen && e.code === 'Enter' && document.activeElement === document.body) {
-    e.preventDefault();
-    startFromMenu();
-    return;
   }
 
   if (resultOpen) {
-    if (e.code === 'Enter') {
-      e.preventDefault();
-      restartGame();
-      return;
-    }
     if (e.code === 'Escape') {
       e.preventDefault();
       exitToMainMenu();
@@ -1832,8 +1801,6 @@ function closeSettings() {
 
 function openRules() {
   initAudio();
-  // Запоминаем, откуда открыли правила: из паузы или из главного меню.
-  rulesOpenedFrom = document.getElementById('pauseModal').classList.contains('show') ? 'pause' : 'menu';
   document.getElementById('rulesModal').classList.add('show');
 }
 
@@ -2090,6 +2057,12 @@ function handleCombat(dt) {
 }
 
 // ===== Рендер =====
+// На телефоне экран маленький, поэтому картинка уменьшается и видно больше арены.
+function cameraZoom() {
+  if (!IS_TOUCH) return 1;
+  return Math.max(0.55, Math.min(1, H / 700));
+}
+
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#0a0a12';
@@ -2097,7 +2070,7 @@ function render() {
 
   const camX = player.x;
   const camY = player.y;
-  const zoom = 1.0;
+  const zoom = cameraZoom();
 
   ctx.save();
   ctx.translate(W / 2, H / 2);
@@ -2324,13 +2297,6 @@ const savedNick = (() => {
   try { return localStorage.getItem('burnout_nick') || ''; } catch (e) { return ''; }
 })();
 document.getElementById('nickInput').value = savedNick;
-
-document.getElementById('nickInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    startFromMenu();
-  }
-});
 
 updateSnow();
 
