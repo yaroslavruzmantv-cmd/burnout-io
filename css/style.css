@@ -920,3 +920,62 @@ body.in-yandex .rules-card {
     overflow-y: auto;
   }
 }
+
+/* ===== Новогоднее оформление меню ===== */
+/* Шапка «Новый год 2027» стоит в левом верхнем углу карточки меню и паузы. */
+.ny-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin-bottom: 12px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(247,183,49,0.2), rgba(78,205,196,0.12));
+  border: 1px solid rgba(247,183,49,0.5);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+  color: #ffe9b0;
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(9px, 2.2vw, 12px);
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: nyGlow 3.4s ease-in-out infinite;
+}
+.ny-tree { font-size: 1.4em; line-height: 1; }
+@keyframes nyGlow {
+  0%, 100% { box-shadow: 0 6px 18px rgba(0,0,0,0.45), 0 0 0 rgba(247,183,49,0); }
+  50% { box-shadow: 0 6px 18px rgba(0,0,0,0.45), 0 0 18px rgba(247,183,49,0.4); }
+}
+
+/* Гирлянда из лампочек по верхнему краю карточки. */
+.ny-garland {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 14px;
+  z-index: 2;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 28px 14px;
+  background-image:
+    radial-gradient(circle at 7px 5px, #ffd166 0 2.5px, rgba(0,0,0,0) 3px),
+    radial-gradient(circle at 21px 9px, #4ecdc4 0 2.5px, rgba(0,0,0,0) 3px);
+  filter: drop-shadow(0 0 4px rgba(255,209,102,0.6));
+}
+
+@media (max-width: 700px) {
+  .ny-header { margin-bottom: 8px; padding: 5px 10px 5px 8px; }
+}
+
+/* Низкий экран телефона: шапка компактнее, чтобы меню влезало без прокрутки. */
+@media (max-height: 480px) {
+  .ny-header {
+    margin-bottom: 6px;
+    padding: 4px 10px 4px 8px;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+  .ny-tree { font-size: 1.1em; }
+}
