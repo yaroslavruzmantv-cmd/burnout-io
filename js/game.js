@@ -24,7 +24,9 @@ const ZONE_RADIUS = 160;
 const ZONE_MIN_DIST = 600;
 const RESPAWN_INVULN = 1.5;
 const TEMP_DIFF_FOR_FIGHT = 10;
-const BOT_AGGRESSION = 0.25;
+const BOT_AGGRESSION = 0.45;
+// Часть ботов не ищет охлаждение вовремя, поэтому сгорает сама.
+const BOT_RECKLESS_CHANCE = 0.4;
 const BOT_START_TEMP_MAX = 15;
 const MIN_TEMP_DIFF_FOR_DMG = 1;
 
@@ -1324,7 +1326,10 @@ class Player {
     this.interestAngle = Math.random() * Math.PI * 2;
     this.interestTimer = rand(2, 5);
 
-    this.overheatThreshold = isPlayer ? 95 : rand(78, 88);
+    this.overheatThreshold = isPlayer ? 95 : rand(86, 97);
+    this.reckless = !isPlayer && Math.random() < BOT_RECKLESS_CHANCE;
+    this.duelTarget = null;
+    this.duelTimer = 0;
 
     this.damageDealt = 0;
     this.kills = 0;
@@ -1497,11 +1502,18 @@ class Player {
   }
 
   chooseBotAction(zones, heals) {
+    if (this.duelTimer > 0) this.duelTimer -= 0.5;
+    if (this.duelTarget && (this.duelTarget.dead || this.duelTimer <= 0)) this.duelTarget = null;
+
+    // Перегретый бот ищет охлаждение. Бесшабашные боты часто не успевают и сгорают.
     if (this.temp > this.overheatThreshold) {
+      const shouldCool = !this.reckless || Math.random() < 0.25;
       let best = null, bestD = Infinity;
-      for (const z of zones) {
-        const d = dist(this.x, this.y, z.x, z.y);
-        if (d < bestD) { bestD = d; best = z; }
+      if (shouldCool) {
+        for (const z of zones) {
+          const d = dist(this.x, this.y, z.x, z.y);
+          if (d < bestD) { bestD = d; best = z; }
+        }
       }
       if (best) {
         this.targetX = best.x;
@@ -1511,7 +1523,7 @@ class Player {
       }
     }
 
-    if (this.hp < MAX_HP * 0.5) {
+    if (this.hp < MAX_HP * (this.reckless ? 0.22 : 0.35)) {
       let best = null, bestD = Infinity;
       for (const h of heals) {
         if (h.timer > 0) continue;
@@ -1526,25 +1538,40 @@ class Player {
       }
     }
 
+    // Цель боя: ближайший враг. Иногда бот крепко цепляется за одну цель.
     let nearestEnemy = null, nearestD = Infinity;
-    for (const p of players) {
-      if (p === this || p.dead) continue;
-      const d = dist(this.x, this.y, p.x, p.y);
-      if (d < 400 && d < nearestD) { nearestD = d; nearestEnemy = p; }
+    if (this.duelTarget) {
+      nearestEnemy = this.duelTarget;
+      nearestD = dist(this.x, this.y, nearestEnemy.x, nearestEnemy.y);
+    } else {
+      const searchRange = this.reckless ? 620 : 520;
+      for (const p of players) {
+        if (p === this || p.dead) continue;
+        const d = dist(this.x, this.y, p.x, p.y);
+        if (d < searchRange && d < nearestD) { nearestD = d; nearestEnemy = p; }
+      }
     }
 
     if (nearestEnemy) {
       const tempDiff = this.temp - nearestEnemy.temp;
+      const maxFightTemp = this.reckless ? 94 : 84;
 
-      if (tempDiff > -TEMP_DIFF_FOR_FIGHT && this.temp < 74) {
+      if ((this.reckless || tempDiff > -TEMP_DIFF_FOR_FIGHT) && this.temp < maxFightTemp) {
         this.targetX = nearestEnemy.x;
         this.targetY = nearestEnemy.y;
         this.botAttackMode = true;
 
-        if (this.temp < 62) {
-          if (tempDiff < 5 && Math.random() < BOT_AGGRESSION) this.botWantDash = true;
-          if (nearestD < 140 && Math.random() < BOT_AGGRESSION) this.botWantDash = true;
+        if (!this.duelTarget && Math.random() < 0.4) {
+          this.duelTarget = nearestEnemy;
+          this.duelTimer = rand(2, 4);
         }
+
+        if (this.temp < 80) {
+          if (tempDiff < 5 && Math.random() < BOT_AGGRESSION) this.botWantDash = true;
+          if (nearestD < 170 && Math.random() < BOT_AGGRESSION + 0.15) this.botWantDash = true;
+        }
+        // Бесшабашный бот жмёт рывок даже на высокой температуре и воспламеняется сам.
+        if (this.reckless && this.temp > 65 && Math.random() < 0.2) this.botWantDash = true;
       } else {
         this.botAttackMode = false;
         const dx = this.x - nearestEnemy.x;
@@ -1553,7 +1580,7 @@ class Player {
         this.targetX = this.x + (dx / d) * 400;
         this.targetY = this.y + (dy / d) * 400;
 
-        if (this.temp < 60 && Math.random() < 0.25) this.botWantDash = true;
+        if (this.temp < 60 && Math.random() < 0.3) this.botWantDash = true;
       }
       return;
     }
@@ -2391,7 +2418,9 @@ function handleCombat(dt) {
         if (Math.abs(tempDiff) >= MIN_TEMP_DIFF_FOR_DMG) {
           const hotter = tempDiff > 0 ? a : b;
           const colder = tempDiff > 0 ? b : a;
-          const dmg = CONTACT_DPS * dt * (1 + Math.abs(tempDiff) / 60);
+          // Боты бьют друг друга сильнее: так они чаще убивают друг друга.
+          const botPair = !a.isPlayer && !b.isPlayer;
+          const dmg = CONTACT_DPS * dt * (1 + Math.abs(tempDiff) / 60) * (botPair ? 1.6 : 1);
           colder.hp -= dmg;
           hotter.damageDealt += dmg;
           colder.lastAttacker = hotter;
@@ -2658,7 +2687,7 @@ let lbTimer = 0;
 
 // DOM трогаем только когда число правда изменилось.
 const hudEls = {};
-const hudCache = { alive: null, dmg: null, kills: null, temp: null, width: null };
+const hudCache = { temp: null, width: null };
 
 function hudEl(id) {
   if (!hudEls[id]) hudEls[id] = document.getElementById(id);
@@ -2666,27 +2695,6 @@ function hudEl(id) {
 }
 
 function updateHUD(dt) {
-  let alive = 0;
-  for (const p of players) if (!p.dead) alive++;
-  if (hudCache.alive !== alive) {
-    hudCache.alive = alive;
-    const el = hudEl('alive');
-    if (el) el.textContent = alive;
-  }
-
-  const dmg = Math.round(player.damageDealt);
-  if (hudCache.dmg !== dmg) {
-    hudCache.dmg = dmg;
-    const el = hudEl('dmg');
-    if (el) el.textContent = dmg;
-  }
-
-  if (hudCache.kills !== player.kills) {
-    hudCache.kills = player.kills;
-    const el = hudEl('kills');
-    if (el) el.textContent = player.kills;
-  }
-
   const tempPct = clamp(player.temp, 0, BURNOUT_TEMP);
   const tempInt = Math.round(tempPct);
   if (hudCache.temp !== tempInt) {

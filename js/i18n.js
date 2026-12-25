@@ -20,9 +20,6 @@
       titleSettings: 'Настройки',
       titlePause: 'Пауза и настройки',
 
-      hudAlive: 'Выживших',
-      hudDmg: 'Ваш урон',
-      hudKills: 'Убийств',
       temp: 'Температура',
       lbTitle: 'Убийства',
       dash: 'Рывок',
@@ -136,9 +133,6 @@
       titleSettings: 'Settings',
       titlePause: 'Pause and settings',
 
-      hudAlive: 'Alive',
-      hudDmg: 'Your damage',
-      hudKills: 'Kills',
       temp: 'Temperature',
       lbTitle: 'Kills',
       dash: 'Dash',

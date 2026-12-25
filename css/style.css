@@ -14,18 +14,6 @@ html, body {
 body { position: fixed; inset: 0; }
 canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
 
-#hud {
-  position: fixed;
-  top: calc(15px + env(safe-area-inset-top, 0px));
-  left: calc(15px + env(safe-area-inset-left, 0px));
-  color: #fff;
-  font-size: 16px;
-  text-shadow: 0 0 4px #000;
-  pointer-events: none;
-  line-height: 1.6;
-  z-index: 50;
-}
-#hud span { font-family: 'JetBrains Mono', monospace; }
 #tempBarWrap {
   position: fixed;
   bottom: 30px;
@@ -690,7 +678,6 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
   #leaderboard h3 { font-size: 9px; margin-bottom: 4px; }
   .lb-rank { width: 18px; }
   #deathFeedCard { display: none; }
-  #hud { font-size: 13px; line-height: 1.5; left: calc(10px + env(safe-area-inset-left, 0px)); }
   #minimapWrap { width: 112px; height: 112px; right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
   #tempBarWrap { width: 340px; max-width: 74vw; height: 22px; bottom: 150px; }
   #tempLabel { bottom: 176px; font-size: 12px; }
@@ -745,7 +732,6 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
 /* ===== Яндекс Игры =====
    Внутри площадки сверху и снизу есть панели Яндекса, они закрывают края игры.
    Класс in-yandex ставит yandex.js, когда SDK доступен. */
-body.in-yandex #hud { top: calc(clamp(18px, 6vh, 48px) + env(safe-area-inset-top, 0px)); }
 body.in-yandex #ingameSettingsIcon { top: calc(clamp(18px, 6vh, 48px) + env(safe-area-inset-top, 0px)); }
 body.in-yandex #rightPanel { top: calc(clamp(18px, 6vh, 48px) + env(safe-area-inset-top, 0px)); }
 body.in-yandex #tempBarWrap { bottom: calc(clamp(18px, 5vh, 40px) + env(safe-area-inset-bottom, 0px)); }
@@ -810,12 +796,6 @@ body.in-yandex .rules-card {
 
 /* ===== Телефон в горизонтальной ориентации ===== */
 @media (orientation: landscape) and (max-height: 520px) {
-  #hud {
-    top: calc(6px + env(safe-area-inset-top, 0px));
-    left: calc(10px + env(safe-area-inset-left, 0px));
-    font-size: 12px;
-    line-height: 1.45;
-  }
   #ingameSettingsIcon {
     top: calc(6px + env(safe-area-inset-top, 0px));
     right: calc(6px + env(safe-area-inset-right, 0px));
