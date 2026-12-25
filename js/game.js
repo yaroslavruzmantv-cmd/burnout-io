@@ -1293,12 +1293,12 @@ function drawAccessory(p, x, y, r) {
       ctx.bezierCurveTo(x + r * 0.44, y - r * 1.22, x + r * 0.72, y - r * 0.86, x + r * 0.78, brimY + r * 0.04);
       ctx.closePath();
       ctx.fill();
-      // Белая опушка: нижняя дуга повторяет край фишки.
+      // Белая опушка: нижняя дуга повторяет край фишки, не вылезая за неё.
       ctx.fillStyle = '#f6f7ff';
       ctx.beginPath();
-      ctx.ellipse(x, y - r * 0.5, r * 0.9, r * 0.3, 0, Math.PI, 0, true);
-      ctx.lineTo(x + r * 0.9, y - r * 0.8);
-      ctx.ellipse(x, y - r * 0.8, r * 0.9, r * 0.2, 0, 0, Math.PI, true);
+      ctx.ellipse(x, y - r * 0.4, r * 0.9, r * 0.25, 0, Math.PI, 0, true);
+      ctx.lineTo(x + r * 0.9, y - r * 0.7);
+      ctx.ellipse(x, y - r * 0.7, r * 0.9, r * 0.18, 0, 0, Math.PI, true);
       ctx.closePath();
       ctx.fill();
       // Помпон на загнутом кончике.

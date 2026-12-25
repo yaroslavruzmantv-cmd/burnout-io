@@ -588,7 +588,7 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
 .rule-item b { color: #fff; }
 .rules-actions { display: flex; gap: 10px; margin-top: 10px; }
 .menu-btn-rules {
-  width: 100%; margin-top: 10px; padding: 12px;
+  width: 100%; margin-top: 10px; padding: 14px;
   font-size: 15px; font-weight: 700; letter-spacing: 0.5px;
   background: rgba(255,255,255,0.1);
   border: 1px solid rgba(255,255,255,0.2);
@@ -986,7 +986,7 @@ body.in-yandex .rules-card {
 .menu-btn-cosmetics {
   width: 100%;
   margin-top: 4px;
-  padding: 10px 14px;
+  padding: 14px;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.5px;
