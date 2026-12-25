@@ -570,7 +570,7 @@ window.addEventListener('keydown', e => {
   const rulesOpen = document.getElementById('rulesModal').classList.contains('show');
   const settingsOpenNow = document.getElementById('settingsModal').classList.contains('show');
 
-  // Enter в игре не используется: только Esc.
+  // Enter работает только в окне поражения. В остальных местах — только Esc.
   if (rulesOpen) {
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -589,6 +589,11 @@ window.addEventListener('keydown', e => {
   }
 
   if (resultOpen) {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+      e.preventDefault();
+      onRestartFromResult();
+      return;
+    }
     if (e.code === 'Escape') {
       e.preventDefault();
       exitToMainMenu();
