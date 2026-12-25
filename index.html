@@ -191,12 +191,16 @@
     <div class="cos-tabs">
       <button class="cos-tab selected" data-tab="head" onclick="switchCosTab('head')" data-i18n="cosHead">Голова</button>
       <button class="cos-tab" data-tab="trail" onclick="switchCosTab('trail')" data-i18n="cosTrail">Шлейф</button>
+      <button class="cos-tab" data-tab="dash" onclick="switchCosTab('dash')" data-i18n="cosDash">Рывок</button>
     </div>
     <div class="cos-pane" id="cosPaneHead">
       <div class="cos-grid" id="headPicker"></div>
     </div>
     <div class="cos-pane" id="cosPaneTrail" hidden>
       <div class="cos-grid" id="trailPicker"></div>
+    </div>
+    <div class="cos-pane" id="cosPaneDash" hidden>
+      <div class="cos-grid" id="dashPicker"></div>
     </div>
     <div class="settings-actions">
       <button class="settings-close" onclick="closeCosmetics()" data-i18n="btnDone">Готово</button>

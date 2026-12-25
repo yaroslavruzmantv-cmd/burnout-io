@@ -92,6 +92,22 @@ const TRAIL_LABEL_KEYS = {
   ice: 'trailIce',
   garland: 'trailGarland'
 };
+// Эффекты рывка: вспышка частиц в момент рывка.
+const DASHES = ['none', 'smoke', 'flame', 'sparkle', 'frost'];
+const DASH_POOL = ['none', 'none', 'smoke', 'flame', 'sparkle', 'frost'];
+const DASH_LABEL_KEYS = {
+  none: 'dashNone',
+  smoke: 'dashSmoke',
+  flame: 'dashFlame',
+  sparkle: 'dashSparkle',
+  frost: 'dashFrost'
+};
+const DASH_STYLES = {
+  smoke: { colors: ['150, 150, 170', '110, 110, 135', '190, 190, 210'], r: [4, 9], count: 9, speed: 1.1, life: 0.55, shape: 'circle' },
+  flame: { colors: ['255, 140, 50', '255, 90, 30', '255, 210, 90'], r: [2, 6], count: 14, speed: 2.4, life: 0.45, shape: 'circle' },
+  sparkle: { colors: ['255, 240, 150', '255, 255, 255', '150, 220, 255'], r: [1.5, 4], count: 12, speed: 2.8, life: 0.55, shape: 'diamond' },
+  frost: { colors: ['180, 235, 255', '120, 200, 255', '255, 255, 255'], r: [2, 5], count: 12, speed: 2.2, life: 0.65, shape: 'flake' }
+};
 const TRAIL_STYLES = {
   spark: { colors: ['255, 235, 120', '255, 200, 60'], r: [2, 4.5], life: 0.5, shape: 'circle' },
   snow: { colors: ['235, 245, 255', '255, 255, 255', '190, 225, 255'], r: [1.8, 4], life: 0.8, shape: 'flake' },
@@ -115,7 +131,8 @@ const DEFAULT_SETTINGS = {
   bob: true,
   color: PLAYER_COLORS[0],
   head: 'none',
-  trail: 'none'
+  trail: 'none',
+  dash: 'none'
 };
 
 // ===== Утилиты =====
@@ -228,6 +245,7 @@ function loadSettings() {
   }
   if (HEAD_ITEMS.indexOf(settings.head) === -1) settings.head = 'none';
   if (TRAILS.indexOf(settings.trail) === -1) settings.trail = 'none';
+  if (DASHES.indexOf(settings.dash) === -1) settings.dash = 'none';
 }
 
 function saveSettings() {
@@ -271,6 +289,9 @@ function applySettingsToUI() {
   document.querySelectorAll('.trail-btn').forEach(el => {
     el.classList.toggle('selected', el.dataset.trail === settings.trail);
   });
+  document.querySelectorAll('.dash-btn').forEach(el => {
+    el.classList.toggle('selected', el.dataset.dash === settings.dash);
+  });
   updateCosSummary();
 }
 
@@ -283,15 +304,17 @@ function updateCosSummary() {
   el.textContent = `${t('cosHeadNow')}: ${head} · ${t('cosTrailNow')}: ${trail}`;
 }
 
-// Косметика: две вкладки — голова и шлейф.
+// Косметика: вкладки — голова, шлейф и эффект рывка.
+const COS_TABS = ['head', 'trail', 'dash'];
+
 function switchCosTab(tab) {
-  const isHead = tab !== 'trail';
-  const headPane = document.getElementById('cosPaneHead');
-  const trailPane = document.getElementById('cosPaneTrail');
-  if (headPane) headPane.hidden = !isHead;
-  if (trailPane) trailPane.hidden = isHead;
+  const active = COS_TABS.indexOf(tab) === -1 ? 'head' : tab;
+  COS_TABS.forEach(kind => {
+    const pane = document.getElementById('cosPane' + kind[0].toUpperCase() + kind.slice(1));
+    if (pane) pane.hidden = kind !== active;
+  });
   document.querySelectorAll('.cos-tab').forEach(el => {
-    el.classList.toggle('selected', el.dataset.tab === (isHead ? 'head' : 'trail'));
+    el.classList.toggle('selected', el.dataset.tab === active);
   });
 }
 
@@ -383,6 +406,23 @@ function initCosmeticsPickers() {
         applySettingsToUI();
       };
       trailPicker.appendChild(btn);
+    });
+  }
+  const dashPicker = document.getElementById('dashPicker');
+  if (dashPicker) {
+    dashPicker.innerHTML = '';
+    DASHES.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'cos-item dash-btn';
+      btn.dataset.dash = item;
+      btn.textContent = t(DASH_LABEL_KEYS[item]);
+      if (item === settings.dash) btn.classList.add('selected');
+      btn.onclick = () => {
+        settings.dash = item;
+        saveSettings();
+        applySettingsToUI();
+      };
+      dashPicker.appendChild(btn);
     });
   }
   switchCosTab('head');
@@ -987,17 +1027,82 @@ function renderEffects(left, right, top, bottom) {
 function getAccessoryTop(accessory, r) {
   switch (accessory) {
     case 'hat': return r + 16 + r * 0.15 + 1;
-    case 'crown': return r * 1.65;
+    case 'crown': return r * 1.72;
     case 'halo': return r * 1.08 + r * 0.2 + 3;
     case 'ears': return r * 1.55;
     case 'horns': return r * 1.65;
     case 'antenna': return r * 1.68;
     case 'spikes': return r * 1.28;
-    case 'santa': return r * 2.05;
+    case 'santa': return r * 1.85;
     case 'antlers': return r * 1.95;
-    case 'icecrown': return r * 1.5;
+    case 'icecrown': return r * 1.95;
     default: return r;
   }
+}
+
+// Корона: обод повторяет круг фишки, зубцы стоят на верхней кромке обода.
+function drawCrownShape(x, y, r, style) {
+  const rx = r * 0.92;
+  const baseY = y - r * 0.44;
+  const topY = y - r * 1.0;
+  const ryBase = r * 0.27;
+  const ryTop = r * 0.12;
+  const spikes = style.spikes || 5;
+  const spikeH = r * style.height;
+  const half = r * 0.13;
+
+  if (style.glow) {
+    ctx.shadowColor = style.glow;
+    ctx.shadowBlur = 10;
+  }
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = style.stroke;
+
+  // Обод: нижний край идёт по краю фишки, поэтому углы не висят в воздухе.
+  ctx.beginPath();
+  ctx.ellipse(x, baseY, rx, ryBase, 0, Math.PI, 0, true);
+  ctx.lineTo(x + rx, topY);
+  ctx.ellipse(x, topY, rx, ryTop, 0, 0, Math.PI, true);
+  ctx.closePath();
+  ctx.fillStyle = style.fill;
+  ctx.fill();
+  ctx.stroke();
+
+  for (let i = 0; i < spikes; i++) {
+    const t = (i + 0.5) / spikes;
+    const px = x - rx + 2 * rx * t;
+    const edgeY = topY + ryTop * Math.sin(t * Math.PI);
+    const h = spikeH * (i % 2 === 0 ? 1 : 0.72);
+    ctx.beginPath();
+    ctx.moveTo(px - half, edgeY + 1);
+    ctx.lineTo(px, edgeY - h);
+    ctx.lineTo(px + half, edgeY + 1);
+    ctx.closePath();
+    ctx.fillStyle = style.fill;
+    ctx.fill();
+    ctx.stroke();
+    if (style.tipColor) {
+      ctx.beginPath();
+      ctx.arc(px, edgeY - h + r * 0.04, r * 0.07, 0, Math.PI * 2);
+      ctx.fillStyle = style.tipColor;
+      ctx.fill();
+    }
+  }
+
+  // Камни по ободу.
+  if (style.gems) {
+    const midY = (baseY + topY) / 2;
+    style.gems.forEach((gem, i) => {
+      const px = x + (i - (style.gems.length - 1) / 2) * r * 0.42;
+      const t = (px - (x - rx)) / (2 * rx);
+      const gy = midY + ryBase * 0.35 * Math.sin(t * Math.PI);
+      ctx.beginPath();
+      ctx.arc(px, gy, r * 0.075, 0, Math.PI * 2);
+      ctx.fillStyle = gem;
+      ctx.fill();
+    });
+  }
+  ctx.shadowBlur = 0;
 }
 
 function drawAccessory(p, x, y, r) {
@@ -1063,26 +1168,13 @@ function drawAccessory(p, x, y, r) {
       break;
     }
     case 'crown': {
-      const w = r * 1.1, h = r * 0.65, yy = y - r * 1.0;
-      ctx.beginPath();
-      ctx.moveTo(x - w / 2, yy);
-      ctx.lineTo(x - w / 2, yy - h * 0.55);
-      ctx.lineTo(x - w / 4, yy - h * 0.2);
-      ctx.lineTo(x, yy - h);
-      ctx.lineTo(x + w / 4, yy - h * 0.2);
-      ctx.lineTo(x + w / 2, yy - h * 0.55);
-      ctx.lineTo(x + w / 2, yy);
-      ctx.closePath();
-      ctx.fillStyle = '#ffd32a';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.fillStyle = '#ff4757';
-      ctx.beginPath(); ctx.arc(x, yy - h * 0.45, r * 0.08, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#54a0ff';
-      ctx.beginPath(); ctx.arc(x - w * 0.3, yy - h * 0.25, r * 0.06, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + w * 0.3, yy - h * 0.25, r * 0.06, 0, Math.PI * 2); ctx.fill();
+      drawCrownShape(x, y, r, {
+        fill: '#ffd32a',
+        stroke: 'rgba(90, 60, 0, 0.55)',
+        height: 0.62,
+        spikes: 5,
+        gems: ['#ff4757', '#54a0ff', '#ff4757']
+      });
       break;
     }
     case 'halo': {
@@ -1181,23 +1273,26 @@ function drawAccessory(p, x, y, r) {
     }
     // ===== Новогодняя косметика =====
     case 'santa': {
-      const brimY = y - r * 0.76;
-      // Красный колпак: конус с загибом вправо.
-      ctx.fillStyle = '#e63946';
+      const brimY = y - r * 0.6;
+      const tipX = x + r * 0.62;
+      const tipY = y - r * 1.38;
+      // Красный колпак: мягкий, загнутый вправо.
+      ctx.fillStyle = '#e0313f';
       ctx.beginPath();
-      ctx.moveTo(x - r * 0.86, brimY);
-      ctx.quadraticCurveTo(x - r * 0.5, y - r * 1.85, x + r * 0.2, y - r * 1.95);
-      ctx.quadraticCurveTo(x + r * 0.42, y - r * 1.25, x + r * 0.86, brimY);
+      ctx.moveTo(x - r * 0.78, brimY + r * 0.04);
+      ctx.bezierCurveTo(x - r * 0.82, y - r * 1.2, x - r * 0.48, y - r * 1.62, x - r * 0.04, y - r * 1.64);
+      ctx.bezierCurveTo(x + r * 0.28, y - r * 1.66, x + r * 0.5, y - r * 1.52, tipX, tipY);
+      ctx.bezierCurveTo(x + r * 0.44, y - r * 1.22, x + r * 0.72, y - r * 0.86, x + r * 0.78, brimY + r * 0.04);
       ctx.closePath();
       ctx.fill();
-      // Белая опушка.
+      // Белая опушка лежит на голове по её краю.
       ctx.fillStyle = '#f6f7ff';
       ctx.beginPath();
-      ctx.ellipse(x, brimY, r * 0.98, r * 0.25, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, brimY, r * 0.88, r * 0.21, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Помпон на кончике.
+      // Помпон на загнутом кончике.
       ctx.beginPath();
-      ctx.arc(x + r * 0.24, y - r * 1.98, r * 0.3, 0, Math.PI * 2);
+      ctx.arc(tipX, tipY, r * 0.26, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
@@ -1236,30 +1331,15 @@ function drawAccessory(p, x, y, r) {
       break;
     }
     case 'icecrown': {
-      const yy = y - r * 0.95;
-      ctx.fillStyle = 'rgba(150, 230, 255, 0.9)';
-      ctx.strokeStyle = 'rgba(220, 250, 255, 0.9)';
-      ctx.lineWidth = 1.5;
-      ctx.shadowColor = '#7fe4ff';
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.moveTo(x - r * 0.8, yy);
-      ctx.lineTo(x - r * 0.55, yy - r * 0.55);
-      ctx.lineTo(x - r * 0.28, yy - r * 0.18);
-      ctx.lineTo(x, yy - r * 0.75);
-      ctx.lineTo(x + r * 0.28, yy - r * 0.18);
-      ctx.lineTo(x + r * 0.55, yy - r * 0.55);
-      ctx.lineTo(x + r * 0.8, yy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      for (let i = -2; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.arc(x + i * r * 0.32, yy + r * 0.02, r * 0.055, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      drawCrownShape(x, y, r, {
+        fill: 'rgba(150, 230, 255, 0.92)',
+        stroke: 'rgba(235, 252, 255, 0.95)',
+        glow: '#7fe4ff',
+        height: 0.85,
+        spikes: 5,
+        tipColor: '#ffffff',
+        gems: ['#ffffff', '#bfefff', '#ffffff']
+      });
       break;
     }
   }
@@ -1282,6 +1362,28 @@ function spawnTrailParticles(p) {
       life: style.life,
       maxLife: style.life,
       color,
+      shape: style.shape
+    });
+  }
+}
+
+// Вспышка частиц при рывке.
+function spawnDashBurst(p) {
+  const style = DASH_STYLES[p.dash];
+  if (!style) return;
+  if (particles.length > 420) return;
+  for (let k = 0; k < style.count; k++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = rand(style.speed * 40, style.speed * 110);
+    particles.push({
+      x: p.x + Math.cos(a) * p.radius * 0.5,
+      y: p.y + Math.sin(a) * p.radius * 0.5,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      r: rand(style.r[0], style.r[1]),
+      life: style.life,
+      maxLife: style.life,
+      color: style.colors[(Math.random() * style.colors.length) | 0],
       shape: style.shape
     });
   }
@@ -1312,6 +1414,9 @@ class Player {
     this.trail = isPlayer
       ? settings.trail
       : (Math.random() < 0.22 ? TRAIL_POOL[Math.floor(Math.random() * TRAIL_POOL.length)] : 'none');
+    this.dash = isPlayer
+      ? settings.dash
+      : (Math.random() < 0.22 ? DASH_POOL[Math.floor(Math.random() * DASH_POOL.length)] : 'none');
 
     this.radius = 22;
     this.dashTimer = 0;
@@ -1422,6 +1527,7 @@ class Player {
       this.temp = clamp(this.temp + HEAT_FROM_DASH, 0, BURNOUT_TEMP);
       this.vx = moveX * DASH_SPEED;
       this.vy = moveY * DASH_SPEED;
+      spawnDashBurst(this);
 
       if (this.isPlayer) {
         playDashSound(true, 1, false);
