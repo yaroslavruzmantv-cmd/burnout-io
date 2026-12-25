@@ -24,9 +24,9 @@ const ZONE_RADIUS = 160;
 const ZONE_MIN_DIST = 600;
 const RESPAWN_INVULN = 1.5;
 const TEMP_DIFF_FOR_FIGHT = 10;
-const BOT_AGGRESSION = 0.45;
+const BOT_AGGRESSION = 0.3;
 // Часть ботов не ищет охлаждение вовремя, поэтому сгорает сама.
-const BOT_RECKLESS_CHANCE = 0.4;
+const BOT_RECKLESS_CHANCE = 0.25;
 const BOT_START_TEMP_MAX = 15;
 const MIN_TEMP_DIFF_FOR_DMG = 1;
 
@@ -1018,7 +1018,7 @@ function renderEffects(left, right, top, bottom) {
 // ===== Аксессуары =====
 function getAccessoryTop(accessory, r) {
   switch (accessory) {
-    case 'hat': return r * 1.78;
+    case 'hat': return r * 2.0;
     case 'crown': return r * 1.85;
     case 'halo': return r * 1.5;
     case 'ears': return r * 1.78;
@@ -1104,7 +1104,7 @@ function drawAccessory(p, x, y, r) {
       const brimBase = y - r * 0.58;
       const brimTop = y - r * 0.86;
       const brimRx = r * 0.96;
-      const crownTop = y - r * 1.36;
+      const crownTop = y - r * 1.62;
       ctx.beginPath();
       ctx.ellipse(x, brimBase, brimRx, r * 0.3, 0, Math.PI, 0, true);
       ctx.lineTo(x + brimRx, brimTop);
@@ -1628,7 +1628,7 @@ class Player {
 
     // Перегретый бот ищет охлаждение. Бесшабашные боты часто не успевают и сгорают.
     if (this.temp > this.overheatThreshold) {
-      const shouldCool = !this.reckless || Math.random() < 0.25;
+      const shouldCool = !this.reckless || Math.random() < 0.45;
       let best = null, bestD = Infinity;
       if (shouldCool) {
         for (const z of zones) {
@@ -1675,7 +1675,7 @@ class Player {
 
     if (nearestEnemy) {
       const tempDiff = this.temp - nearestEnemy.temp;
-      const maxFightTemp = this.reckless ? 94 : 84;
+      const maxFightTemp = this.reckless ? 88 : 78;
 
       if ((this.reckless || tempDiff > -TEMP_DIFF_FOR_FIGHT) && this.temp < maxFightTemp) {
         this.targetX = nearestEnemy.x;
@@ -1689,10 +1689,10 @@ class Player {
 
         if (this.temp < 80) {
           if (tempDiff < 5 && Math.random() < BOT_AGGRESSION) this.botWantDash = true;
-          if (nearestD < 170 && Math.random() < BOT_AGGRESSION + 0.15) this.botWantDash = true;
+          if (nearestD < 170 && Math.random() < BOT_AGGRESSION + 0.1) this.botWantDash = true;
         }
         // Бесшабашный бот жмёт рывок даже на высокой температуре и воспламеняется сам.
-        if (this.reckless && this.temp > 65 && Math.random() < 0.2) this.botWantDash = true;
+        if (this.reckless && this.temp > 65 && Math.random() < 0.1) this.botWantDash = true;
       } else {
         this.botAttackMode = false;
         const dx = this.x - nearestEnemy.x;
