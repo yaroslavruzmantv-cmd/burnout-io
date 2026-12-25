@@ -47,7 +47,7 @@ const MINIMAP_RANGE = 2200;
 
 const PLAYER_COLORS = [
   '#00e5ff', '#ff2e63', '#ffd600', '#a855f7',
-  '#00e676', '#ff7a00', '#ff4fd8', '#b4ff2e'
+  '#00e676', '#ff7a00', '#ff4fd8', '#b4ff2e', '#3d5afe'
 ];
 
 const BOT_COLORS = [
@@ -117,7 +117,7 @@ const TRAIL_STYLES = {
 };
 
 const DEFAULT_SETTINGS = {
-  lang: 'ru',
+  lang: 'en',
   controls: IS_TOUCH ? 'joystick' : 'mouse',
   volDash: 0.8,
   volCollision: 0.7,
@@ -232,7 +232,7 @@ function loadSettings() {
     settings = { ...DEFAULT_SETTINGS };
   }
   normalizeControls();
-  if (settings.lang !== 'ru' && settings.lang !== 'en') settings.lang = 'ru';
+  if (settings.lang !== 'ru' && settings.lang !== 'en') settings.lang = DEFAULT_SETTINGS.lang;
   // Старые настройки хранили аксессуар в accessory. Переносим его.
   if (parsedLegacyAccessory) {
     if (parsedLegacyAccessory === 'trail') {
@@ -243,6 +243,7 @@ function loadSettings() {
     }
     delete settings.accessory;
   }
+  if (PLAYER_COLORS.indexOf(settings.color) === -1) settings.color = PLAYER_COLORS[0];
   if (HEAD_ITEMS.indexOf(settings.head) === -1) settings.head = 'none';
   if (TRAILS.indexOf(settings.trail) === -1) settings.trail = 'none';
   if (DASHES.indexOf(settings.dash) === -1) settings.dash = 'none';
@@ -292,16 +293,6 @@ function applySettingsToUI() {
   document.querySelectorAll('.dash-btn').forEach(el => {
     el.classList.toggle('selected', el.dataset.dash === settings.dash);
   });
-  updateCosSummary();
-}
-
-// Строка под кнопкой косметики в главном меню: что выбрано сейчас.
-function updateCosSummary() {
-  const el = document.getElementById('cosSummary');
-  if (!el) return;
-  const head = t(HEAD_LABEL_KEYS[settings.head] || 'accNone');
-  const trail = t(TRAIL_LABEL_KEYS[settings.trail] || 'trailNone');
-  el.textContent = `${t('cosHeadNow')}: ${head} · ${t('cosTrailNow')}: ${trail}`;
 }
 
 // Косметика: вкладки — голова, шлейф и эффект рывка.
@@ -327,6 +318,7 @@ function toggleSetting(el, key) {
 function resetSettings() {
   settings = { ...DEFAULT_SETTINGS };
   saveSettings();
+  if (window.I18N) I18N.setLang(settings.lang);
   applySettingsToUI();
 }
 
@@ -1026,16 +1018,16 @@ function renderEffects(left, right, top, bottom) {
 // ===== Аксессуары =====
 function getAccessoryTop(accessory, r) {
   switch (accessory) {
-    case 'hat': return r + 16 + r * 0.15 + 1;
-    case 'crown': return r * 1.72;
-    case 'halo': return r * 1.08 + r * 0.2 + 3;
-    case 'ears': return r * 1.55;
-    case 'horns': return r * 1.65;
-    case 'antenna': return r * 1.68;
-    case 'spikes': return r * 1.28;
-    case 'santa': return r * 1.85;
-    case 'antlers': return r * 1.95;
-    case 'icecrown': return r * 1.95;
+    case 'hat': return r * 1.78;
+    case 'crown': return r * 1.85;
+    case 'halo': return r * 1.5;
+    case 'ears': return r * 1.78;
+    case 'horns': return r * 1.88;
+    case 'antenna': return r * 1.9;
+    case 'spikes': return r * 1.46;
+    case 'santa': return r * 1.98;
+    case 'antlers': return r * 2.1;
+    case 'icecrown': return r * 2.1;
     default: return r;
   }
 }
@@ -1108,24 +1100,38 @@ function drawCrownShape(x, y, r, style) {
 function drawAccessory(p, x, y, r) {
   switch (p.head) {
     case 'hat': {
-      const topY = y - r - 16;
-      const brimY = y - r * 0.82;
+      // Поля шляпы: нижняя дуга повторяет край фишки, поэтому углы не висят.
+      const brimBase = y - r * 0.58;
+      const brimTop = y - r * 0.86;
+      const brimRx = r * 0.96;
+      const crownTop = y - r * 1.36;
+      ctx.beginPath();
+      ctx.ellipse(x, brimBase, brimRx, r * 0.3, 0, Math.PI, 0, true);
+      ctx.lineTo(x + brimRx, brimTop);
+      ctx.ellipse(x, brimTop, brimRx, r * 0.2, 0, 0, Math.PI, true);
+      ctx.closePath();
       ctx.fillStyle = '#1f1f2e';
-      ctx.beginPath();
-      ctx.ellipse(x, brimY, r * 0.95, r * 0.22, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#2c2c40';
-      ctx.fillRect(x - r * 0.55, topY, r * 1.1, brimY - topY);
-      ctx.beginPath();
-      ctx.ellipse(x, topY, r * 0.55, r * 0.15, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ff4757';
-      ctx.fillRect(x - r * 0.55, brimY - r * 0.25, r * 1.1, r * 0.18);
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
       ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.ellipse(x, brimY, r * 0.95, r * 0.22, 0, 0, Math.PI * 2);
       ctx.stroke();
+      // Тулово шляпы.
+      ctx.fillStyle = '#2c2c40';
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.62, brimTop + r * 0.12);
+      ctx.lineTo(x - r * 0.52, crownTop);
+      ctx.lineTo(x + r * 0.52, crownTop);
+      ctx.lineTo(x + r * 0.62, brimTop + r * 0.12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x, crownTop, r * 0.52, r * 0.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Красная лента.
+      ctx.fillStyle = '#ff4757';
+      ctx.beginPath();
+      ctx.ellipse(x, brimTop + r * 0.1, r * 0.62, r * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
     case 'glasses': {
@@ -1190,31 +1196,33 @@ function drawAccessory(p, x, y, r) {
       break;
     }
     case 'ears': {
-      const yy = y - r * 0.8;
+      // Основание ушей уходит внутрь фишки, поэтому уши растут из неё.
+      const yy = y - r * 0.52;
       ctx.fillStyle = '#ff7f50';
       ctx.beginPath();
-      ctx.moveTo(x - r * 0.75, yy);
-      ctx.lineTo(x - r * 0.45, yy - r * 0.75);
-      ctx.lineTo(x - r * 0.15, yy);
+      ctx.moveTo(x - r * 0.72, yy + r * 0.12);
+      ctx.lineTo(x - r * 0.44, y - r * 1.42);
+      ctx.lineTo(x - r * 0.12, yy + r * 0.02);
       ctx.closePath();
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(x + r * 0.75, yy);
-      ctx.lineTo(x + r * 0.45, yy - r * 0.75);
-      ctx.lineTo(x + r * 0.15, yy);
+      ctx.moveTo(x + r * 0.72, yy + r * 0.12);
+      ctx.lineTo(x + r * 0.44, y - r * 1.42);
+      ctx.lineTo(x + r * 0.12, yy + r * 0.02);
       ctx.closePath();
       ctx.fill();
+      const ny = yy - r * 0.07;
       ctx.fillStyle = 'rgba(255,255,255,0.5)';
       ctx.beginPath();
-      ctx.moveTo(x - r * 0.62, yy);
-      ctx.lineTo(x - r * 0.45, yy - r * 0.5);
-      ctx.lineTo(x - r * 0.28, yy);
+      ctx.moveTo(x - r * 0.56, ny + r * 0.02);
+      ctx.lineTo(x - r * 0.44, y - r * 1.16);
+      ctx.lineTo(x - r * 0.24, ny - r * 0.04);
       ctx.closePath();
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(x + r * 0.62, yy);
-      ctx.lineTo(x + r * 0.45, yy - r * 0.5);
-      ctx.lineTo(x + r * 0.28, yy);
+      ctx.moveTo(x + r * 0.56, ny + r * 0.02);
+      ctx.lineTo(x + r * 0.44, y - r * 1.16);
+      ctx.lineTo(x + r * 0.24, ny - r * 0.04);
       ctx.closePath();
       ctx.fill();
       break;
@@ -1285,10 +1293,13 @@ function drawAccessory(p, x, y, r) {
       ctx.bezierCurveTo(x + r * 0.44, y - r * 1.22, x + r * 0.72, y - r * 0.86, x + r * 0.78, brimY + r * 0.04);
       ctx.closePath();
       ctx.fill();
-      // Белая опушка лежит на голове по её краю.
+      // Белая опушка: нижняя дуга повторяет край фишки.
       ctx.fillStyle = '#f6f7ff';
       ctx.beginPath();
-      ctx.ellipse(x, brimY, r * 0.88, r * 0.21, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y - r * 0.5, r * 0.9, r * 0.3, 0, Math.PI, 0, true);
+      ctx.lineTo(x + r * 0.9, y - r * 0.8);
+      ctx.ellipse(x, y - r * 0.8, r * 0.9, r * 0.2, 0, 0, Math.PI, true);
+      ctx.closePath();
       ctx.fill();
       // Помпон на загнутом кончике.
       ctx.beginPath();
@@ -1351,11 +1362,15 @@ function spawnTrailParticles(p) {
   if (!style) return;
   if (particles.length > 420) return;
   const count = p.isPlayer ? 2 : 1;
+  // Частицы появляются за фишкой, а не в её центре.
+  const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || 1;
+  const backX = p.x - (p.vx / speed) * p.radius * 0.95;
+  const backY = p.y - (p.vy / speed) * p.radius * 0.95;
   for (let k = 0; k < count; k++) {
     const color = style.colors[(Math.random() * style.colors.length) | 0];
     particles.push({
-      x: p.x + rand(-6, 6),
-      y: p.y + rand(-6, 6),
+      x: backX + rand(-7, 7),
+      y: backY + rand(-7, 7),
       vx: -p.vx * 18 + rand(-10, 10),
       vy: -p.vy * 18 + rand(-10, 10),
       r: rand(style.r[0], style.r[1]),

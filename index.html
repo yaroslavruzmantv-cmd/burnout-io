@@ -83,7 +83,6 @@
     <div class="color-picker" id="colorPicker"></div>
 
     <button class="menu-btn-cosmetics" onclick="openCosmetics()" data-i18n="btnCosmetics">Косметика</button>
-    <div class="cos-summary" id="cosSummary"></div>
 
     <button class="menu-btn-play" onclick="startFromMenu()" data-i18n="btnPlay">Играть</button>
     <button class="menu-btn-rules" onclick="openRules()" data-i18n="btnRules">Правила игры</button>
@@ -108,8 +107,9 @@
   <div class="settings-card">
     <h2 data-i18n="settingsTitle">Настройки</h2>
 
+    <div class="settings-section-title" data-i18n="secLang">Язык игры</div>
     <div class="setting-row setting-row-lang">
-      <label for="langSelect" data-i18n="langLabel">Язык игры</label>
+      <label for="langSelect" data-i18n="langLabel">Ваш язык</label>
       <!-- Варианты строит game.js из I18N.languages. -->
       <select id="langSelect" class="setting-select">
         <option value="ru">Русский</option>
