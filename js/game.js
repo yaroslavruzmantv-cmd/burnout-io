@@ -56,20 +56,22 @@ const BOT_COLORS = [
 
 const ACCESSORIES = ['none', 'hat', 'glasses', 'crown', 'halo', 'trail', 'ears', 'horns', 'antenna', 'spikes'];
 const ACC_POOL = ['none', 'none', 'hat', 'glasses', 'crown', 'halo', 'trail', 'ears', 'horns', 'antenna', 'spikes'];
-const ACC_LABELS = {
-  none: 'Нет',
-  hat: 'Цилиндр',
-  glasses: 'Очки',
-  crown: 'Корона',
-  halo: 'Нимб',
-  trail: 'Шлейф',
-  ears: 'Ушки',
-  horns: 'Рожки',
-  antenna: 'Антенна',
-  spikes: 'Шипы'
+// Ключи переводов для аксессуаров: js/i18n.js.
+const ACC_LABEL_KEYS = {
+  none: 'accNone',
+  hat: 'accHat',
+  glasses: 'accGlasses',
+  crown: 'accCrown',
+  halo: 'accHalo',
+  trail: 'accTrail',
+  ears: 'accEars',
+  horns: 'accHorns',
+  antenna: 'accAntenna',
+  spikes: 'accSpikes'
 };
 
 const DEFAULT_SETTINGS = {
+  lang: 'ru',
   controls: IS_TOUCH ? 'joystick' : 'mouse',
   volDash: 0.8,
   volCollision: 0.7,
@@ -112,19 +114,29 @@ let settingsOpenedFrom = 'menu';
 
 // На телефоне доступны только сенсорные способы: джойстик или касание.
 const CONTROL_OPTIONS_TOUCH = [
-  { value: 'joystick', label: 'Джойстик' },
-  { value: 'tap', label: 'Касание экрана' }
+  { value: 'joystick', key: 'ctrlJoystick' },
+  { value: 'tap', key: 'ctrlTap' }
 ];
 const CONTROL_OPTIONS_DESKTOP = [
-  { value: 'mouse', label: 'Мышь' },
-  { value: 'keyboard', label: 'Клавиатура (WASD / стрелки)' }
+  { value: 'mouse', key: 'ctrlMouse' },
+  { value: 'keyboard', key: 'ctrlKeyboard' }
 ];
 
 function initControlSelect() {
   const select = document.getElementById('controlSelect');
   if (!select) return;
   const list = IS_TOUCH ? CONTROL_OPTIONS_TOUCH : CONTROL_OPTIONS_DESKTOP;
-  select.innerHTML = list.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+  select.innerHTML = list.map(o => `<option value="${o.value}">${t(o.key)}</option>`).join('');
+  select.value = settings.controls;
+}
+
+function initLangSelect() {
+  const select = document.getElementById('langSelect');
+  if (!select || !window.I18N) return;
+  select.innerHTML = I18N.languages
+    .map(l => `<option value="${l.code}">${l.label}</option>`)
+    .join('');
+  select.value = settings.lang;
 }
 
 function normalizeControls() {
@@ -132,6 +144,11 @@ function normalizeControls() {
   if (allowed.indexOf(settings.controls) === -1) {
     settings.controls = allowed[0];
   }
+}
+
+// Короткая обёртка над словарём. Если i18n.js нет, вернётся ключ.
+function t(key, vars) {
+  return window.I18N ? I18N.t(key, vars) : key;
 }
 
 function loadSettings() {
@@ -154,6 +171,7 @@ function loadSettings() {
     settings = { ...DEFAULT_SETTINGS };
   }
   normalizeControls();
+  if (settings.lang !== 'ru' && settings.lang !== 'en') settings.lang = 'ru';
 }
 
 function saveSettings() {
@@ -173,6 +191,8 @@ function updateSliderUI(id, value) {
 function applySettingsToUI() {
   const controlSelect = document.getElementById('controlSelect');
   if (controlSelect) controlSelect.value = settings.controls;
+  const langSelect = document.getElementById('langSelect');
+  if (langSelect) langSelect.value = settings.lang;
   updateSliderUI('volDash', settings.volDash);
   updateSliderUI('volCollision', settings.volCollision);
   updateSliderUI('volKill', settings.volKill);
@@ -211,6 +231,11 @@ document.addEventListener('change', e => {
     settings.controls = e.target.value;
     settings.controlsTouched = true;
     saveSettings();
+  }
+  if (e.target.id === 'langSelect') {
+    settings.lang = e.target.value === 'en' ? 'en' : 'ru';
+    saveSettings();
+    if (window.I18N) I18N.setLang(settings.lang);
   }
 });
 
@@ -251,7 +276,7 @@ function initAccessoryPicker() {
     const btn = document.createElement('button');
     btn.className = 'acc-btn';
     btn.dataset.acc = acc;
-    btn.textContent = ACC_LABELS[acc];
+    btn.textContent = t(ACC_LABEL_KEYS[acc]);
     if (acc === (settings.accessory || 'none')) btn.classList.add('selected');
     btn.onclick = () => {
       settings.accessory = acc;
@@ -1767,11 +1792,36 @@ function onRestartFromResult() {
 }
 
 // ===== Меню =====
+// Показываем или прячем ошибку ника под полем ввода.
+function showNickError(message) {
+  const el = document.getElementById('nickError');
+  const input = document.getElementById('nickInput');
+  if (el) {
+    el.textContent = message || '';
+    el.classList.toggle('show', !!message);
+  }
+  if (input) input.classList.toggle('invalid', !!message);
+}
+
+function clearNickError() {
+  showNickError('');
+}
+
 function startFromMenu() {
   initAudio();
   const input = document.getElementById('nickInput');
-  let nick = (input ? input.value : '').trim();
-  if (nick.length === 0) nick = 'Игрок';
+  const raw = input ? input.value : '';
+  const check = window.Nickname
+    ? Nickname.check(raw)
+    : { ok: true, value: String(raw || '') };
+  if (!check.ok) {
+    showNickError(t(check.error));
+    return;
+  }
+  clearNickError();
+  if (input && input.value !== check.value) input.value = check.value;
+  let nick = (check.value || '').trim();
+  if (nick.length === 0) nick = t('defaultNick');
   nick = nick.slice(0, 14);
   currentNick = nick;
   try { localStorage.setItem('burnout_nick', nick); } catch (e) {}
@@ -1837,7 +1887,7 @@ function openSettings(from) {
   initAudio();
   settingsOpenedFrom = from || 'menu';
   applySettingsToUI();
-  document.getElementById('settingsCloseBtn').textContent = 'Готово';
+  document.getElementById('settingsCloseBtn').textContent = t('btnDone');
   if (settingsOpenedFrom === 'pause') {
     document.getElementById('pauseModal').classList.remove('show');
   }
@@ -1921,12 +1971,12 @@ function renderDeathFeed() {
 // ===== Смерть =====
 function onPlayerDeath(p, cause, killer) {
   if (cause === 'burnout') {
-    addDeathFeedEntry(`<span class="df-victim">${escapeHtml(p.name)}</span> <span class="df-burn">сгорел (100%)</span>`);
+    addDeathFeedEntry(`<span class="df-victim">${escapeHtml(p.name)}</span> <span class="df-burn">${t('dfBurned')}</span>`);
     const vol = p.isPlayer ? 1 : spatialVolume(p.x, p.y);
     playBurnoutSound(p.isPlayer, vol, !p.isPlayer);
   } else {
-    const killerName = killer ? escapeHtml(killer.name) : 'Неизвестный';
-    addDeathFeedEntry(`<span class="df-killer">${killerName}</span> уничтожил <span class="df-victim">${escapeHtml(p.name)}</span>`);
+    const killerName = killer ? escapeHtml(killer.name) : t('dfUnknown');
+    addDeathFeedEntry(`<span class="df-killer">${killerName}</span> ${t('dfKilled')} <span class="df-victim">${escapeHtml(p.name)}</span>`);
     const vol = p.isPlayer ? 1 : spatialVolume(p.x, p.y);
     const isBotOnly = !p.isPlayer && !(killer && killer.isPlayer);
     playKillSound(p.isPlayer, killer && killer.isPlayer, vol, isBotOnly);
@@ -1992,23 +2042,25 @@ function endGame(killer) {
   const subtitle = document.getElementById('modalSubtitle');
   const statsGrid = document.getElementById('statsGrid');
 
-  title.textContent = 'Поражение';
+  title.textContent = t('resultTitle');
   title.className = 'modal-title lose';
   if (player.deathCause === 'burnout') {
-    subtitle.textContent = 'Вы сгорели — температура достигла 100%';
+    subtitle.textContent = t('resultBurnout');
   } else {
-    subtitle.textContent = `Вас уничтожил ${killer ? killer.name : 'противник'}`;
+    subtitle.textContent = t('resultKilled', {
+      name: killer ? killer.name : t('resultOpponent')
+    });
   }
 
   const aliveCount = players.filter(p => !p.dead).length;
 
   const stats = [
-    { label: 'Ваше место', value: `${aliveCount + 1}`, cls: '' },
-    { label: 'Время выживания', value: fmtTime(survival), cls: '' },
-    { label: 'Нанесено урона', value: Math.round(player.damageDealt), cls: 'good' },
-    { label: 'Убийств', value: player.kills, cls: 'good' },
-    { label: 'Макс. температура', value: Math.round(player.maxTemp) + '%', cls: player.maxTemp > 90 ? 'bad' : 'warn' },
-    { label: 'Время в зонах', value: fmtTime(player.timeInZone), cls: '' }
+    { label: t('statPlace'), value: `${aliveCount + 1}`, cls: '' },
+    { label: t('statTime'), value: fmtTime(survival), cls: '' },
+    { label: t('statDamage'), value: Math.round(player.damageDealt), cls: 'good' },
+    { label: t('statKills'), value: player.kills, cls: 'good' },
+    { label: t('statMaxTemp'), value: Math.round(player.maxTemp) + '%', cls: player.maxTemp > 90 ? 'bad' : 'warn' },
+    { label: t('statZones'), value: fmtTime(player.timeInZone), cls: '' }
   ];
 
   statsGrid.innerHTML = stats.map(s => `
@@ -2349,6 +2401,18 @@ function loop(time) {
 
 // ===== Инициализация =====
 loadSettings();
+
+// Смена языка: обновляем тексты, которые строит JS, а не разметка.
+window.onLanguageChanged = function () {
+  if (!window.I18N) return;
+  initLangSelect();
+  initControlSelect();
+  initAccessoryPicker();
+  applySettingsToUI();
+};
+
+if (window.I18N) I18N.setLang(settings.lang);
+initLangSelect();
 initControlSelect();
 applySettingsToUI();
 initColorPicker();
@@ -2360,6 +2424,15 @@ const savedNick = (() => {
   try { return localStorage.getItem('burnout_nick') || ''; } catch (e) { return ''; }
 })();
 document.getElementById('nickInput').value = savedNick;
+
+// Ник: сразу убираем посторонние символы и ошибку от прошлой попытки.
+document.getElementById('nickInput').addEventListener('input', e => {
+  if (window.Nickname) {
+    const clean = Nickname.sanitize(e.target.value);
+    if (clean !== e.target.value) e.target.value = clean;
+  }
+  clearNickError();
+});
 
 updateSnow();
 

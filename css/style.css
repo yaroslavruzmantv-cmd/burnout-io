@@ -979,3 +979,18 @@ body.in-yandex .rules-card {
   }
   .ny-tree { font-size: 1.1em; }
 }
+
+/* ===== Ошибка под полем ника ===== */
+.menu-error {
+  display: none;
+  text-align: left;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #ff6b6b;
+}
+.menu-error.show { display: block; }
+.menu-input.invalid {
+  border-color: #ff4757;
+  box-shadow: 0 0 0 3px rgba(255,71,87,0.18);
+}

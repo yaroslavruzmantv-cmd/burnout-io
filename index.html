@@ -20,13 +20,13 @@
 <canvas id="canvas"></canvas>
 
 <div id="hud">
-  <div>Выживших: <span id="alive">-</span></div>
-  <div>Ваш урон: <span id="dmg">-</span></div>
-  <div>Убийств: <span id="kills">0</span></div>
+  <div><span data-i18n="hudAlive">Выживших</span>: <span id="alive">-</span></div>
+  <div><span data-i18n="hudDmg">Ваш урон</span>: <span id="dmg">-</span></div>
+  <div><span data-i18n="hudKills">Убийств</span>: <span id="kills">0</span></div>
 </div>
-<div id="tempLabel">Температура: <span id="tempVal">0</span>%</div>
+<div id="tempLabel"><span data-i18n="temp">Температура</span>: <span id="tempVal">0</span>%</div>
 <div id="tempBarWrap"><div id="tempBar"></div></div>
-<div id="controls">
+<div id="controls" data-i18n-html="controlsHelp">
   Мышь / WASD / Стрелки — движение<br>
   Пробел — рывок (нагрев)<br>
   Синие зоны — охлаждение<br>
@@ -34,13 +34,13 @@
   Горячий ранит холодного
 </div>
 
-<div id="ingameSettingsIcon" onclick="openPauseMenu()" title="Пауза и настройки">
+<div id="ingameSettingsIcon" onclick="openPauseMenu()" title="Пауза и настройки" data-i18n-title="titlePause">
   <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
 </div>
 
 <div id="rightPanel">
   <div id="leaderboard">
-    <h3>Убийства</h3>
+    <h3 data-i18n="lbTitle">Убийства</h3>
     <div id="lbBody"></div>
   </div>
   <div id="deathFeedCard">
@@ -56,7 +56,7 @@
   <div class="joy-base"></div>
   <div class="joy-knob"></div>
 </div>
-<button id="dashBtn" type="button">Рывок</button>
+<button id="dashBtn" type="button" data-i18n="dash">Рывок</button>
 
 <div id="rotateOverlay">
   <svg class="rotate-icon" viewBox="0 0 64 64" aria-hidden="true">
@@ -65,32 +65,33 @@
     <path d="M10 54a24 24 0 0 1 9-19" fill="none" stroke="#f7b731" stroke-width="3" stroke-linecap="round"/>
     <path d="M6 44l4 11 11-3" fill="none" stroke="#f7b731" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
-  <div class="rotate-title">Поверните телефон</div>
-  <div class="rotate-text">Игра работает в горизонтальном режиме</div>
+  <div class="rotate-title" data-i18n="rotateTitle">Поверните телефон</div>
+  <div class="rotate-text" data-i18n="rotateText">Игра работает в горизонтальном режиме</div>
 </div>
 
 <div id="mainMenu">
   <canvas id="menuSnow"></canvas>
   <div class="menu-card">
-    <div class="settings-icon" onclick="openSettings('menu')" title="Настройки">
+    <div class="settings-icon" onclick="openSettings('menu')" title="Настройки" data-i18n-title="titleSettings">
       <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
     </div>
     <div class="ny-garland" aria-hidden="true"></div>
-    <div class="ny-header"><span class="ny-tree">🎄</span><span class="ny-text">Новый год 2027</span></div>
+    <div class="ny-header"><span class="ny-tree">🎄</span><span class="ny-text" data-i18n="ny">Новый год 2027</span></div>
     <div class="menu-title">BURNOUT.IO</div>
-    <div class="menu-subtitle">Выживи на тепловой арене</div>
+    <div class="menu-subtitle" data-i18n="tagline">Выживи на тепловой арене</div>
 
-    <label class="menu-label" for="nickInput">Ваш никнейм</label>
-    <input id="nickInput" class="menu-input" type="text" maxlength="14" placeholder="Введите ник..." autocomplete="off">
+    <label class="menu-label" for="nickInput" data-i18n="nickLabel">Ваш никнейм</label>
+    <input id="nickInput" class="menu-input" type="text" maxlength="14" placeholder="Введите ник..." data-i18n-ph="nickPlaceholder" autocomplete="off">
+    <div id="nickError" class="menu-error"></div>
 
-    <label class="menu-label" style="margin-top: 12px;">Ваш цвет</label>
+    <label class="menu-label" style="margin-top: 12px;" data-i18n="colorLabel">Ваш цвет</label>
     <div class="color-picker" id="colorPicker"></div>
 
-    <label class="menu-label">Ваш аксессуар</label>
+    <label class="menu-label" data-i18n="accLabel">Ваш аксессуар</label>
     <div class="acc-picker" id="accPicker"></div>
 
-    <button class="menu-btn-play" onclick="startFromMenu()">Играть</button>
-    <button class="menu-btn-rules" onclick="openRules()">Правила игры</button>
+    <button class="menu-btn-play" onclick="startFromMenu()" data-i18n="btnPlay">Играть</button>
+    <button class="menu-btn-rules" onclick="openRules()" data-i18n="btnRules">Правила игры</button>
   </div>
 </div>
 
@@ -99,22 +100,32 @@
     <canvas id="pauseSnow"></canvas>
     <div class="snow-cap"></div>
     <div class="ny-garland" aria-hidden="true"></div>
-    <div class="ny-header"><span class="ny-tree">🎄</span><span class="ny-text">Новый год 2027</span></div>
-    <h2>Пауза</h2>
-    <button class="pause-btn primary" onclick="closePauseMenu()">Продолжить</button>
-    <button class="pause-btn secondary" onclick="openSettings('pause')">Настройки</button>
-    <button class="pause-btn secondary" onclick="openRules()">Правила игры</button>
-    <button class="pause-btn danger" onclick="exitToMainMenu()">Выйти в главное меню</button>
+    <div class="ny-header"><span class="ny-tree">🎄</span><span class="ny-text" data-i18n="ny">Новый год 2027</span></div>
+    <h2 data-i18n="pauseTitle">Пауза</h2>
+    <button class="pause-btn primary" onclick="closePauseMenu()" data-i18n="pauseResume">Продолжить</button>
+    <button class="pause-btn secondary" onclick="openSettings('pause')" data-i18n="pauseSettings">Настройки</button>
+    <button class="pause-btn secondary" onclick="openRules()" data-i18n="pauseRules">Правила игры</button>
+    <button class="pause-btn danger" onclick="exitToMainMenu()" data-i18n="pauseExit">Выйти в главное меню</button>
   </div>
 </div>
 
 <div id="settingsModal">
   <div class="settings-card">
-    <h2>Настройки</h2>
+    <h2 data-i18n="settingsTitle">Настройки</h2>
 
-    <div class="settings-section-title">Управление</div>
+    <div class="settings-section-title" data-i18n="secLang">Язык</div>
     <div class="setting-row">
-      <label for="controlSelect">Способ управления</label>
+      <label for="langSelect" data-i18n="langLabel">Язык игры</label>
+      <!-- Варианты строит game.js из I18N.languages. -->
+      <select id="langSelect" class="setting-select">
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+
+    <div class="settings-section-title" data-i18n="secControls">Управление</div>
+    <div class="setting-row">
+      <label for="controlSelect" data-i18n="controlLabel">Способ управления</label>
       <!-- Варианты строит game.js: на телефоне только сенсорные способы. -->
       <select id="controlSelect" class="setting-select">
         <option value="mouse">Мышь</option>
@@ -122,58 +133,58 @@
       </select>
     </div>
 
-    <div class="settings-section-title">Громкость звуков</div>
+    <div class="settings-section-title" data-i18n="secVolume">Громкость звуков</div>
     <div class="slider-row">
-      <label for="volDash">Рывок</label>
+      <label for="volDash" data-i18n="volDash">Рывок</label>
       <input type="range" id="volDash" class="vol-slider" min="0" max="100" value="80">
       <span class="vol-val" id="volDashVal">80%</span>
     </div>
     <div class="slider-row">
-      <label for="volCollision">Столкновения</label>
+      <label for="volCollision" data-i18n="volCollision">Столкновения</label>
       <input type="range" id="volCollision" class="vol-slider" min="0" max="100" value="70">
       <span class="vol-val" id="volCollisionVal">70%</span>
     </div>
     <div class="slider-row">
-      <label for="volKill">Убийства</label>
+      <label for="volKill" data-i18n="volKill">Убийства</label>
       <input type="range" id="volKill" class="vol-slider" min="0" max="100" value="85">
       <span class="vol-val" id="volKillVal">85%</span>
     </div>
     <div class="slider-row">
-      <label for="volBurnout">Сгорание</label>
+      <label for="volBurnout" data-i18n="volBurnout">Сгорание</label>
       <input type="range" id="volBurnout" class="vol-slider" min="0" max="100" value="80">
       <span class="vol-val" id="volBurnoutVal">80%</span>
     </div>
 
     <div class="setting-row" style="margin-top: 6px;">
-      <label>Звуки ботов</label>
+      <label data-i18n="botSounds">Звуки ботов</label>
       <div id="toggleBotSounds" class="toggle" onclick="toggleSetting(this, 'botSounds')"></div>
     </div>
 
-    <div class="settings-section-title">Анимации и эффекты</div>
+    <div class="settings-section-title" data-i18n="secEffects">Анимации и эффекты</div>
     <div class="setting-row">
-      <label>Анимация столкновений</label>
+      <label data-i18n="effCollisions">Анимация столкновений</label>
       <div id="toggleCollisions" class="toggle" onclick="toggleSetting(this, 'collisions')"></div>
     </div>
     <div class="setting-row">
-      <label>Анимация смерти</label>
+      <label data-i18n="effDeaths">Анимация смерти</label>
       <div id="toggleDeaths" class="toggle" onclick="toggleSetting(this, 'deaths')"></div>
     </div>
     <div class="setting-row">
-      <label>Цифры урона</label>
+      <label data-i18n="effDmg">Цифры урона</label>
       <div id="toggleDamageNumbers" class="toggle" onclick="toggleSetting(this, 'dmgNumbers')"></div>
     </div>
     <div class="setting-row">
-      <label>Сетка на фоне</label>
+      <label data-i18n="effGrid">Сетка на фоне</label>
       <div id="toggleGrid" class="toggle" onclick="toggleSetting(this, 'grid')"></div>
     </div>
     <div class="setting-row">
-      <label>Покачивание 3D-фишек</label>
+      <label data-i18n="effBob">Покачивание 3D-фишек</label>
       <div id="toggleBob" class="toggle" onclick="toggleSetting(this, 'bob')"></div>
     </div>
 
     <div class="settings-actions">
-      <button class="settings-reset" onclick="resetSettings()">Сброс</button>
-      <button id="settingsCloseBtn" class="settings-close" onclick="closeSettings()">Готово</button>
+      <button class="settings-reset" onclick="resetSettings()" data-i18n="btnReset">Сброс</button>
+      <button id="settingsCloseBtn" class="settings-close" onclick="closeSettings()" data-i18n="btnDone">Готово</button>
     </div>
   </div>
 </div>
@@ -183,33 +194,35 @@
     <div id="modalTitle" class="modal-title">Поражение</div>
     <div id="modalSubtitle" class="modal-subtitle"></div>
     <div class="stats-grid" id="statsGrid"></div>
-    <button class="modal-btn" onclick="onRestartFromResult()">Играть снова</button>
-    <button class="modal-btn-reward" id="btnRevive" onclick="tryReviveWithAd()">Продолжить за рекламу</button>
-    <div class="modal-hint">Enter — играть снова · Esc — в главное меню</div>
+    <button class="modal-btn" onclick="onRestartFromResult()" data-i18n="btnPlayAgain">Играть снова</button>
+    <button class="modal-btn-reward" id="btnRevive" onclick="tryReviveWithAd()" data-i18n="btnRevive">Продолжить за рекламу</button>
+    <div class="modal-hint" data-i18n="resultHint">Enter — играть снова · Esc — в главное меню</div>
   </div>
 </div>
 
 <div id="rulesModal">
   <div class="rules-card">
-    <h2>Правила игры</h2>
+    <h2 data-i18n="rulesTitle">Правила игры</h2>
     <div class="rules-grid">
-    <div class="rule-item"><span class="rule-num">1</span><span><b>Цель.</b> Выжить на тепловой арене как можно дольше и набрать больше всех убийств. Таблица лидеров справа показывает лучших по убийствам.</span></div>
-    <div class="rule-item"><span class="rule-num">2</span><span><b>Управление.</b> Мышь — движение за курсором, в настройках можно включить клавиатуру (WASD / стрелки). На телефоне в настройках есть два варианта: джойстик или касание экрана. Пробел или кнопка «Рывок» — рывок.</span></div>
-    <div class="rule-item"><span class="rule-num">3</span><span><b>Температура.</b> Движение и рывок нагревают вас. При 100% вы сгораете.</span></div>
-    <div class="rule-item"><span class="rule-num">4</span><span><b>Охлаждение.</b> В синих зонах температура падает быстрее, чем вне зон.</span></div>
-    <div class="rule-item"><span class="rule-num">5</span><span><b>Скорость.</b> Чем горячее вы, тем быстрее двигаетесь. Но высокий нагрев ведёт к сгоранию.</span></div>
-    <div class="rule-item"><span class="rule-num">6</span><span><b>Бой.</b> При столкновении более горячий игрок ранит более холодного. Чем больше разница температур, тем сильнее урон. При почти равной температуре урона нет.</span></div>
-    <div class="rule-item"><span class="rule-num">7</span><span><b>Здоровье.</b> Зелёные кресты восстанавливают часть здоровья и снова появляются через несколько секунд.</span></div>
-    <div class="rule-item"><span class="rule-num">8</span><span><b>Убийства.</b> Кто нанёс последний урон тому, у кого кончилось здоровье, получает убийство. Сгоревший игрок никому убийство не даёт.</span></div>
-    <div class="rule-item"><span class="rule-num">9</span><span><b>Возрождение.</b> Один раз за матч можно продолжить игру за рекламу.</span></div>
-    <div class="rule-item"><span class="rule-num">10</span><span><b>Мир.</b> Арена бесконечна: боты, синие зоны и зелёные кресты появляются рядом с вами по мере движения.</span></div>
+    <div class="rule-item"><span class="rule-num">1</span><span data-i18n-html="rule1"></span></div>
+    <div class="rule-item"><span class="rule-num">2</span><span data-i18n-html="rule2"></span></div>
+    <div class="rule-item"><span class="rule-num">3</span><span data-i18n-html="rule3"></span></div>
+    <div class="rule-item"><span class="rule-num">4</span><span data-i18n-html="rule4"></span></div>
+    <div class="rule-item"><span class="rule-num">5</span><span data-i18n-html="rule5"></span></div>
+    <div class="rule-item"><span class="rule-num">6</span><span data-i18n-html="rule6"></span></div>
+    <div class="rule-item"><span class="rule-num">7</span><span data-i18n-html="rule7"></span></div>
+    <div class="rule-item"><span class="rule-num">8</span><span data-i18n-html="rule8"></span></div>
+    <div class="rule-item"><span class="rule-num">9</span><span data-i18n-html="rule9"></span></div>
+    <div class="rule-item"><span class="rule-num">10</span><span data-i18n-html="rule10"></span></div>
     </div>
     <div class="rules-actions">
-      <button class="settings-close" onclick="closeRules()">Понятно</button>
+      <button class="settings-close" onclick="closeRules()" data-i18n="rulesOk">Понятно</button>
     </div>
   </div>
 </div>
 
+<script src="js/i18n.js"></script>
+<script src="js/nickname.js"></script>
 <script src="js/snow.js"></script>
 <script src="js/yandex.js"></script>
 <script src="js/mobile.js"></script>
