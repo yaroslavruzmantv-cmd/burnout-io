@@ -90,7 +90,18 @@ const DEFAULT_SETTINGS = {
 // ===== Утилиты =====
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+// Math.hypot медленнее обычного корня, а вызывается очень часто.
+const dist = (x1, y1, x2, y2) => {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  return Math.sqrt(dx * dx + dy * dy);
+};
+// Квадрат расстояния: без корня там, где хватает сравнения.
+const dist2 = (x1, y1, x2, y2) => {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  return dx * dx + dy * dy;
+};
 const fmtTime = (s) => {
   const m = Math.floor(s / 60);
   const sec = Math.floor(s % 60);
@@ -788,8 +799,19 @@ function updateEffects(dt) {
   }
 }
 
-function renderEffects() {
+function inView(x, y, left, right, top, bottom, margin) {
+  const m = margin || 0;
+  return x + m >= left && x - m <= right && y + m >= top && y - m <= bottom;
+}
+
+function renderEffects(left, right, top, bottom) {
+  const l = left === undefined ? -Infinity : left;
+  const r = right === undefined ? Infinity : right;
+  const t = top === undefined ? -Infinity : top;
+  const b = bottom === undefined ? Infinity : bottom;
+
   for (const d of debris) {
+    if (!inView(d.x, d.y, l, r, t, b, d.r + 4)) continue;
     const alpha = clamp(d.life / d.maxLife, 0, 1) * 0.5;
     ctx.beginPath();
     ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
@@ -797,6 +819,7 @@ function renderEffects() {
     ctx.fill();
   }
   for (const f of flashes) {
+    if (!inView(f.x, f.y, l, r, t, b, f.r * 2)) continue;
     const alpha = clamp(f.life / f.maxLife, 0, 1);
     const rr = f.r * (1.5 - alpha * 0.5);
     const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rr);
@@ -807,15 +830,17 @@ function renderEffects() {
     ctx.fillStyle = grad;
     ctx.fill();
   }
-  for (const r of rings) {
-    const alpha = clamp(r.life / r.maxLife, 0, 1);
+  for (const ring of rings) {
+    if (!inView(ring.x, ring.y, l, r, t, b, ring.r + 6)) continue;
+    const alpha = clamp(ring.life / ring.maxLife, 0, 1);
     ctx.beginPath();
-    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(${r.color}, ${alpha})`;
-    ctx.lineWidth = r.lineWidth * alpha;
+    ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(${ring.color}, ${alpha})`;
+    ctx.lineWidth = ring.lineWidth * alpha;
     ctx.stroke();
   }
   for (const p of particles) {
+    if (!inView(p.x, p.y, l, r, t, b, p.r + 4)) continue;
     const alpha = clamp(p.life / p.maxLife, 0, 1);
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r * alpha, 0, Math.PI * 2);
@@ -823,6 +848,7 @@ function renderEffects() {
     ctx.fill();
   }
   for (const n of dmgNumbers) {
+    if (!inView(n.x, n.y, l, r, t, b, 40)) continue;
     const alpha = clamp(n.life / n.maxLife, 0, 1);
     ctx.font = 'bold 15px Inter, Arial, sans-serif';
     ctx.textAlign = 'center';
@@ -1222,7 +1248,7 @@ class Player {
     let coolRate = COOL_RATE;
     let inZone = false;
     for (const z of zones) {
-      if (dist(this.x, this.y, z.x, z.y) < z.r) {
+      if (dist2(this.x, this.y, z.x, z.y) < z.r * z.r) {
         coolRate = COOL_ZONE_RATE;
         inZone = true;
         break;
@@ -1232,10 +1258,11 @@ class Player {
     this.inZone = inZone;
     if (inZone) this.timeInZone += dt;
 
+    const healRange = this.radius + HEAL_RADIUS;
+    const healRange2 = healRange * healRange;
     for (const h of heals) {
       if (h.timer > 0) continue;
-      const d = dist(this.x, this.y, h.x, h.y);
-      if (d < this.radius + HEAL_RADIUS) {
+      if (dist2(this.x, this.y, h.x, h.y) < healRange2) {
         if (this.hp < MAX_HP) {
           const missing = MAX_HP - this.hp;
           const healAmount = missing * HEAL_PERCENT;
@@ -1498,15 +1525,20 @@ class CoolZone {
   }
   update(dt) { this.pulse += dt * 1.5; }
   draw() {
-    const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.r);
-    const a = 0.12 + Math.sin(this.pulse) * 0.04;
-    grad.addColorStop(0, `rgba(80, 180, 255, ${a + 0.1})`);
-    grad.addColorStop(0.7, `rgba(80, 180, 255, ${a})`);
-    grad.addColorStop(1, 'rgba(80, 180, 255, 0)');
+    // Зона не двигается, поэтому градиент делаем один раз,
+    // а пульсацию показываем через прозрачность.
+    if (!this.grad) {
+      this.grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.r);
+      this.grad.addColorStop(0, 'rgba(80, 180, 255, 0.26)');
+      this.grad.addColorStop(0.7, 'rgba(80, 180, 255, 0.16)');
+      this.grad.addColorStop(1, 'rgba(80, 180, 255, 0)');
+    }
+    ctx.globalAlpha = clamp((0.12 + Math.sin(this.pulse) * 0.04) / 0.16, 0.4, 1);
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
+    ctx.fillStyle = this.grad;
     ctx.fill();
+    ctx.globalAlpha = 1;
 
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
@@ -1535,6 +1567,7 @@ class HealOrb {
         const r = rand(HEAL_RESPAWN_MIN_DIST, HEAL_RESPAWN_MAX_DIST);
         this.x = this.pickupX + Math.cos(angle) * r;
         this.y = this.pickupY + Math.sin(angle) * r;
+        this.glowGrad = null;   // позиция изменилась — старый градиент не годится
         this.timer = 0;
       }
     }
@@ -1545,13 +1578,18 @@ class HealOrb {
     const glow = 0.5 + Math.sin(this.pulse) * 0.2;
     const bob = Math.sin(this.pulse) * 3;
 
-    const grad = ctx.createRadialGradient(this.x, this.y + bob, 0, this.x, this.y + bob, r * 2.2);
-    grad.addColorStop(0, `rgba(46, 213, 115, ${0.35 * glow})`);
-    grad.addColorStop(1, 'rgba(46, 213, 115, 0)');
+    // Свечение тоже с готовым градиентом: пульс — через прозрачность.
+    if (!this.glowGrad) {
+      this.glowGrad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, r * 2.2);
+      this.glowGrad.addColorStop(0, 'rgba(46, 213, 115, 0.35)');
+      this.glowGrad.addColorStop(1, 'rgba(46, 213, 115, 0)');
+    }
+    ctx.globalAlpha = glow;
     ctx.beginPath();
     ctx.arc(this.x, this.y + bob, r * 2.2, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
+    ctx.fillStyle = this.glowGrad;
     ctx.fill();
+    ctx.globalAlpha = 1;
 
     ctx.beginPath();
     ctx.ellipse(this.x, this.y + r * 0.8 + 4, r * 0.9, r * 0.35, 0, 0, Math.PI * 2);
@@ -1615,14 +1653,15 @@ let streamTimer = 0;
 function maintainInfiniteWorld(dt) {
   if (!player || player.dead) return;
 
+  streamTimer -= dt;
+  if (streamTimer > 0) return;
+  streamTimer = 0.25;
+
+  // Чистка далёкого мира — раз в 0.25 с, а не каждый кадр.
   const CULL_DIST = STREAM_RADIUS * 1.8;
   zones = zones.filter(z => dist(z.x, z.y, player.x, player.y) < CULL_DIST);
   heals = heals.filter(h => dist(h.x, h.y, player.x, player.y) < CULL_DIST);
   players = players.filter(p => p.isPlayer || p.dead || dist(p.x, p.y, player.x, player.y) < CULL_DIST);
-
-  streamTimer -= dt;
-  if (streamTimer > 0) return;
-  streamTimer = 0.25;
 
   const usedNames = new Set(players.map(p => p.name));
 
@@ -2178,6 +2217,9 @@ function cameraZoom() {
   return Math.max(0.55, Math.min(1, H / 700));
 }
 
+// Список живых игроков для отрисовки: один массив на всю игру, без мусора.
+const aliveBuffer = [];
+
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#0a0a12';
@@ -2194,14 +2236,36 @@ function render() {
 
   if (settings.grid) drawGrid(camX, camY, zoom);
 
-  for (const z of zones) z.draw();
-  for (const h of heals) h.draw();
+  // Видимая область в мировых координатах: всё за её краем не рисуем.
+  const halfW = W / 2 / zoom;
+  const halfH = H / 2 / zoom;
+  const left = camX - halfW;
+  const right = camX + halfW;
+  const top = camY - halfH;
+  const bottom = camY + halfH;
 
-  const alive = players.filter(p => !p.dead).sort((a, b) => a.temp - b.temp);
-  for (const p of alive) p.draw();
+  for (const z of zones) {
+    if (z.x + z.r < left || z.x - z.r > right || z.y + z.r < top || z.y - z.r > bottom) continue;
+    z.draw();
+  }
+  for (const h of heals) {
+    if (h.x + 30 < left || h.x - 30 > right || h.y + 30 < top || h.y - 30 > bottom) continue;
+    h.draw();
+  }
 
-  for (const p of alive) {
+  aliveBuffer.length = 0;
+  for (const p of players) if (!p.dead) aliveBuffer.push(p);
+  aliveBuffer.sort((a, b) => a.temp - b.temp);
+  for (const p of aliveBuffer) {
+    const m = p.radius * 2 + 60;   // запас на имя, аксессуар и свечение
+    if (p.x + m < left || p.x - m > right || p.y + m < top || p.y - m > bottom) continue;
+    p.draw();
+  }
+
+  for (const p of aliveBuffer) {
     if (p === player) continue;
+    const m = p.radius * 2 + 60;
+    if (p.x + m < left || p.x - m > right || p.y + m < top || p.y - m > bottom) continue;
     const r = p.radius;
     const barW = r * 1.6;
     const barH = 3;
@@ -2214,7 +2278,7 @@ function render() {
     ctx.fillRect(barX, barY, barW * hr, barH);
   }
 
-  renderEffects();
+  renderEffects(left, right, top, bottom);
 
   ctx.restore();
 }
@@ -2253,18 +2317,21 @@ function renderMinimap() {
   const gridStepPx = gridStep * scale;
   const offsetX = (player.x % gridStep) * scale;
   const offsetY = (player.y % gridStep) * scale;
+  // Вся сетка — одним путём и одним stroke вместо четырёх пачек линий.
+  mctx.beginPath();
   for (let x = size / 2 - offsetX; x >= 0; x -= gridStepPx) {
-    mctx.beginPath(); mctx.moveTo(x, 0); mctx.lineTo(x, size); mctx.stroke();
+    mctx.moveTo(x, 0); mctx.lineTo(x, size);
   }
   for (let x = size / 2 - offsetX; x <= size; x += gridStepPx) {
-    mctx.beginPath(); mctx.moveTo(x, 0); mctx.lineTo(x, size); mctx.stroke();
+    mctx.moveTo(x, 0); mctx.lineTo(x, size);
   }
   for (let y = size / 2 - offsetY; y >= 0; y -= gridStepPx) {
-    mctx.beginPath(); mctx.moveTo(0, y); mctx.lineTo(size, y); mctx.stroke();
+    mctx.moveTo(0, y); mctx.lineTo(size, y);
   }
   for (let y = size / 2 - offsetY; y <= size; y += gridStepPx) {
-    mctx.beginPath(); mctx.moveTo(0, y); mctx.lineTo(size, y); mctx.stroke();
+    mctx.moveTo(0, y); mctx.lineTo(size, y);
   }
+  mctx.stroke();
 
   const toMapX = (wx) => size / 2 + (wx - player.x) * scale;
   const toMapY = (wy) => size / 2 + (wy - player.y) * scale;
@@ -2311,6 +2378,8 @@ function renderMinimap() {
 }
 
 // ===== Таблица лидеров =====
+let lastLeaderboardHtml = '';
+
 function updateLeaderboard() {
   const sorted = [...players]
     .filter(p => !p.dead)
@@ -2340,24 +2409,64 @@ function updateLeaderboard() {
     </div>`;
   }
 
-  document.getElementById('lbBody').innerHTML = html;
+  if (html === lastLeaderboardHtml) return;
+  lastLeaderboardHtml = html;
+  const body = document.getElementById('lbBody');
+  if (body) body.innerHTML = html;
 }
 
 // ===== HUD =====
 let lbTimer = 0;
 
+// DOM трогаем только когда число правда изменилось.
+const hudEls = {};
+const hudCache = { alive: null, dmg: null, kills: null, temp: null, width: null };
+
+function hudEl(id) {
+  if (!hudEls[id]) hudEls[id] = document.getElementById(id);
+  return hudEls[id];
+}
+
 function updateHUD(dt) {
-  const alive = players.filter(p => !p.dead).length;
-  document.getElementById('alive').textContent = alive;
-  document.getElementById('dmg').textContent = Math.round(player.damageDealt);
-  document.getElementById('kills').textContent = player.kills;
+  let alive = 0;
+  for (const p of players) if (!p.dead) alive++;
+  if (hudCache.alive !== alive) {
+    hudCache.alive = alive;
+    const el = hudEl('alive');
+    if (el) el.textContent = alive;
+  }
+
+  const dmg = Math.round(player.damageDealt);
+  if (hudCache.dmg !== dmg) {
+    hudCache.dmg = dmg;
+    const el = hudEl('dmg');
+    if (el) el.textContent = dmg;
+  }
+
+  if (hudCache.kills !== player.kills) {
+    hudCache.kills = player.kills;
+    const el = hudEl('kills');
+    if (el) el.textContent = player.kills;
+  }
+
   const tempPct = clamp(player.temp, 0, BURNOUT_TEMP);
-  document.getElementById('tempVal').textContent = Math.round(tempPct);
-  document.getElementById('tempBar').style.width = tempPct + '%';
+  const tempInt = Math.round(tempPct);
+  if (hudCache.temp !== tempInt) {
+    hudCache.temp = tempInt;
+    const el = hudEl('tempVal');
+    if (el) el.textContent = tempInt;
+  }
+
+  const width = tempPct + '%';
+  if (hudCache.width !== width) {
+    hudCache.width = width;
+    const bar = hudEl('tempBar');
+    if (bar) bar.style.width = width;
+  }
 
   lbTimer -= dt;
   if (lbTimer <= 0) {
-    lbTimer = 0.25;
+    lbTimer = 0.3;
     updateLeaderboard();
   }
 }
@@ -2365,6 +2474,7 @@ function updateHUD(dt) {
 // ===== Главный цикл =====
 let lastTime = 0;
 let rafId = 0;
+let frameCounter = 0;
 
 function startLoop() {
   if (rafId) cancelAnimationFrame(rafId);
@@ -2395,7 +2505,9 @@ function loop(time) {
   maintainInfiniteWorld(dt);
 
   render();
-  renderMinimap();
+  // Мини-карте хватает 30 обновлений в секунду.
+  frameCounter++;
+  if (frameCounter % 2 === 0) renderMinimap();
   updateHUD(dt);
 }
 
