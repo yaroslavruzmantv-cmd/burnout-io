@@ -24,6 +24,14 @@
   const DEAD_ZONE = 0.18;  // мёртвая зона джойстика
   const FIELD_DEAD_ZONE = 18;
 
+  // 'joystick' — только джойстик, 'tap' — только касание экрана.
+  function controlMode() {
+    try {
+      if (typeof window.getGameState === 'function') return window.getGameState().controls;
+    } catch (e) {}
+    return 'joystick';
+  }
+
   function setKnob(dx, dy) {
     if (!knob) return;
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
@@ -67,6 +75,7 @@
   if (joystick) {
     joystick.addEventListener('pointerdown', e => {
       e.preventDefault();
+      if (controlMode() !== 'joystick') return;
       state.joyPointerId = e.pointerId;
       try { joystick.setPointerCapture(e.pointerId); } catch (err) {}
       updateJoystick(e.clientX, e.clientY);
@@ -89,6 +98,7 @@
   if (canvasEl) {
     canvasEl.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'touch') return;
+      if (controlMode() !== 'tap') return;
       if (state.fieldPointerId !== null) return;
       state.fieldPointerId = e.pointerId;
       state.fieldX = e.clientX;
@@ -124,12 +134,13 @@
 
   // ---- Публичный интерфейс для game.js ----
   window.getTouchMove = function () {
-    if (state.joyActive) {
+    const mode = controlMode();
+    if (mode === 'joystick' && state.joyActive) {
       return { x: state.joyX, y: state.joyY, active: true };
     }
-    if (state.fieldActive) {
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
+    if (mode === 'tap' && state.fieldActive) {
+      const cx = window.visualViewport ? window.visualViewport.width / 2 : window.innerWidth / 2;
+      const cy = window.visualViewport ? window.visualViewport.height / 2 : window.innerHeight / 2;
       const dx = state.fieldX - cx;
       const dy = state.fieldY - cy;
       const d = Math.hypot(dx, dy);
@@ -188,15 +199,18 @@
   function syncUI() {
     if (!isTouch) return;
     let show = false;
+    let joyMode = true;
     try {
       if (typeof window.getGameState === 'function') {
         const s = window.getGameState();
-        show = !!(s.running && !s.paused && !s.gameEnded && s.started && s.controls === 'touch');
+        joyMode = s.controls === 'joystick';
+        show = !!(s.running && !s.paused && !s.gameEnded && s.started && (s.controls === 'joystick' || s.controls === 'tap'));
       }
     } catch (e) {
       show = false;
     }
-    if (joystick) joystick.classList.toggle('visible', show);
+    // В режиме «Касание экрана» джойстик не нужен.
+    if (joystick) joystick.classList.toggle('visible', show && joyMode);
     if (dashBtn) dashBtn.classList.toggle('visible', show);
     if (!show) {
       releaseJoystick();

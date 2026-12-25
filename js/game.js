@@ -70,7 +70,7 @@ const ACC_LABELS = {
 };
 
 const DEFAULT_SETTINGS = {
-  controls: IS_TOUCH ? 'touch' : 'mouse',
+  controls: IS_TOUCH ? 'joystick' : 'mouse',
   volDash: 0.8,
   volCollision: 0.7,
   volKill: 0.85,
@@ -109,6 +109,31 @@ function escapeHtml(s) {
 // ===== Настройки =====
 let settings = { ...DEFAULT_SETTINGS };
 let settingsOpenedFrom = 'menu';
+let rulesOpenedFrom = 'menu';
+
+// На телефоне доступны только сенсорные способы: джойстик или касание.
+const CONTROL_OPTIONS_TOUCH = [
+  { value: 'joystick', label: 'Джойстик' },
+  { value: 'tap', label: 'Касание экрана' }
+];
+const CONTROL_OPTIONS_DESKTOP = [
+  { value: 'mouse', label: 'Мышь' },
+  { value: 'keyboard', label: 'Клавиатура (WASD / стрелки)' }
+];
+
+function initControlSelect() {
+  const select = document.getElementById('controlSelect');
+  if (!select) return;
+  const list = IS_TOUCH ? CONTROL_OPTIONS_TOUCH : CONTROL_OPTIONS_DESKTOP;
+  select.innerHTML = list.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+}
+
+function normalizeControls() {
+  const allowed = IS_TOUCH ? ['joystick', 'tap'] : ['mouse', 'keyboard'];
+  if (allowed.indexOf(settings.controls) === -1) {
+    settings.controls = allowed[0];
+  }
+}
 
 function loadSettings() {
   try {
@@ -116,8 +141,8 @@ function loadSettings() {
     if (raw) {
       const parsed = JSON.parse(raw);
       settings = { ...DEFAULT_SETTINGS, ...parsed };
-      if (parsed.controls === 'mouse' && IS_TOUCH && !parsed.controlsTouched) {
-        settings.controls = 'touch';
+      if (IS_TOUCH && ['mouse', 'keyboard', 'touch'].indexOf(parsed.controls) !== -1) {
+        settings.controls = 'joystick';
       }
       if (parsed.sound === false) {
         settings.volDash = 0;
@@ -129,6 +154,7 @@ function loadSettings() {
   } catch (e) {
     settings = { ...DEFAULT_SETTINGS };
   }
+  normalizeControls();
 }
 
 function saveSettings() {
@@ -490,10 +516,19 @@ let W = window.innerWidth;
 let H = window.innerHeight;
 let DPR = 1;
 
+function viewportSize() {
+  // visualViewport точнее: он не учитывает панели браузера и рамки Яндекс Игр.
+  const vv = window.visualViewport;
+  const w = vv && vv.width ? vv.width : window.innerWidth;
+  const h = vv && vv.height ? vv.height : window.innerHeight;
+  return { w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) };
+}
+
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = Math.max(1, window.innerWidth);
-  H = Math.max(1, window.innerHeight);
+  const vp = viewportSize();
+  W = vp.w;
+  H = vp.h;
   canvas.width = Math.round(W * DPR);
   canvas.height = Math.round(H * DPR);
   canvas.style.width = W + 'px';
@@ -507,6 +542,7 @@ function resize() {
 
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 resize();
 
 // ===== Мышь и клавиатура =====
@@ -536,16 +572,40 @@ window.addEventListener('keydown', e => {
   const settingsOpenNow = document.getElementById('settingsModal').classList.contains('show');
   const menuOpen = !document.getElementById('mainMenu').classList.contains('hidden');
 
-  if (rulesOpen && e.code === 'Escape') {
-    e.preventDefault();
-    closeRules();
-    return;
+  if (rulesOpen) {
+    // Esc — назад (в паузу или в меню). Enter — сразу продолжить игру.
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      closeRules();
+      return;
+    }
+    if (e.code === 'Enter') {
+      e.preventDefault();
+      const fromPause = rulesOpenedFrom === 'pause';
+      closeRules();
+      if (fromPause && running && !gameEnded) closePauseMenu();
+      else if (menuOpen) startFromMenu();
+      return;
+    }
   }
 
-  if (settingsOpenNow && (e.code === 'Escape' || e.code === 'Enter') && e.target.id !== 'controlSelect') {
-    e.preventDefault();
-    closeSettings();
-    return;
+  if (settingsOpenNow) {
+    const onSelect = e.target.id === 'controlSelect';
+    // Esc — закрыть настройки. Повторный Esc уже снимет паузу.
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      closeSettings();
+      return;
+    }
+    // Enter — сразу продолжить игру, не возвращаясь в меню паузы.
+    if (e.code === 'Enter' && !onSelect) {
+      e.preventDefault();
+      const fromPause = settingsOpenedFrom === 'pause';
+      closeSettings();
+      if (fromPause && running && !gameEnded) closePauseMenu();
+      else if (menuOpen) startFromMenu();
+      return;
+    }
   }
 
   if (menuOpen && e.code === 'Enter' && document.activeElement === document.body) {
@@ -1060,7 +1120,7 @@ class Player {
           moveX = kx / len;
           moveY = ky / len;
         }
-      } else if (settings.controls === 'touch') {
+      } else if (settings.controls === 'joystick' || settings.controls === 'tap') {
         const t = touchMoveVector();
         if (t.active) {
           moveX = t.x;
@@ -1772,6 +1832,8 @@ function closeSettings() {
 
 function openRules() {
   initAudio();
+  // Запоминаем, откуда открыли правила: из паузы или из главного меню.
+  rulesOpenedFrom = document.getElementById('pauseModal').classList.contains('show') ? 'pause' : 'menu';
   document.getElementById('rulesModal').classList.add('show');
 }
 
@@ -1816,14 +1878,14 @@ function exitToMainMenu() {
 // ===== Лента смертей =====
 function addDeathFeedEntry(html) {
   deathFeed.unshift(html);
-  if (deathFeed.length > 2) deathFeed.length = 2;
+  if (deathFeed.length > 3) deathFeed.length = 3;
   renderDeathFeed();
 }
 
 function renderDeathFeed() {
   const el = document.getElementById('deathFeed');
   if (!el) return;
-  el.innerHTML = deathFeed.slice(0, 2).map(h => `<div class="death-row">${h}</div>`).join('');
+  el.innerHTML = deathFeed.slice(0, 3).map(h => `<div class="death-row">${h}</div>`).join('');
   const card = document.getElementById('deathFeedCard');
   if (card) card.style.display = deathFeed.length ? '' : 'none';
 }
@@ -2169,7 +2231,7 @@ function updateLeaderboard() {
       return a.name.localeCompare(b.name);
     });
 
-  const top = sorted.slice(0, MOBILE ? 5 : 10);
+  const top = sorted.slice(0, 5);
   const playerInTop = top.includes(player);
 
   let html = '';
@@ -2251,6 +2313,7 @@ function loop(time) {
 
 // ===== Инициализация =====
 loadSettings();
+initControlSelect();
 applySettingsToUI();
 initColorPicker();
 initAccessoryPicker();

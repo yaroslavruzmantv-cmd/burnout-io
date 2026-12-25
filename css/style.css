@@ -737,6 +737,35 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
 
 @media (pointer: coarse) {
   body { cursor: default; }
+  #controls { display: none; }
+}
+
+/* ===== Яндекс Игры =====
+   Внутри площадки сверху и снизу есть панели Яндекса, они закрывают края игры.
+   Класс in-yandex ставит yandex.js, когда SDK доступен. */
+body.in-yandex #hud { top: calc(clamp(18px, 6vh, 48px) + env(safe-area-inset-top, 0px)); }
+body.in-yandex #ingameSettingsIcon { top: calc(clamp(18px, 6vh, 48px) + env(safe-area-inset-top, 0px)); }
+body.in-yandex #rightPanel { top: calc(clamp(18px, 6vh, 48px) + env(safe-area-inset-top, 0px)); }
+body.in-yandex #tempBarWrap { bottom: calc(clamp(18px, 5vh, 40px) + env(safe-area-inset-bottom, 0px)); }
+body.in-yandex #tempLabel { bottom: calc(clamp(40px, 10vh, 70px) + env(safe-area-inset-bottom, 0px)); }
+body.in-yandex #minimapWrap { bottom: calc(clamp(18px, 5vh, 40px) + env(safe-area-inset-bottom, 0px)); }
+body.in-yandex #joystick { bottom: calc(clamp(18px, 5vh, 40px) + env(safe-area-inset-bottom, 0px)); }
+body.in-yandex #dashBtn { bottom: calc(clamp(20px, 5.2vh, 42px) + env(safe-area-inset-bottom, 0px)); }
+body.in-yandex #mainMenu,
+body.in-yandex #pauseModal,
+body.in-yandex #settingsModal,
+body.in-yandex #rulesModal,
+body.in-yandex #resultModal {
+  padding-top: clamp(10px, 3vh, 34px);
+  padding-bottom: clamp(10px, 3vh, 34px);
+}
+body.in-yandex .menu-card,
+body.in-yandex .pause-card,
+body.in-yandex .modal-card,
+body.in-yandex .settings-card,
+body.in-yandex .rules-card {
+  max-height: 100%;
+  overflow-y: auto;
 }
 
 /* ===== Только горизонтальная ориентация ===== */

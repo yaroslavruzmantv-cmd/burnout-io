@@ -24,6 +24,9 @@ const YandexSDK = (() => {
           sdk = null;
           return null;
         }
+        // Внутри площадки сверху и снизу есть панели Яндекса.
+        // Класс сдвигает HUD и кнопки внутрь, чтобы их не обрезало.
+        try { document.body.classList.add('in-yandex'); } catch (e) {}
         try {
           player = await sdk.getPlayer({ scopes: false });
         } catch (e) {
