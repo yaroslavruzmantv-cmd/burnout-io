@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Burnout.io — выживи на тепловой арене. Горячий ранит холодного.">
+<title>Burnout.io</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<!-- SDK Яндекс Игр. При размещении на Яндекс Играх можно оставить этот адрес. -->
+<script src="https://yandex.ru/games/sdk/v2"></script>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<div id="hud">
+  <div>Выживших: <span id="alive">-</span></div>
+  <div>Ваш урон: <span id="dmg">-</span></div>
+  <div>Убийств: <span id="kills">0</span></div>
+</div>
+<div id="tempLabel">Температура: <span id="tempVal">0</span>%</div>
+<div id="tempBarWrap"><div id="tempBar"></div></div>
+<div id="controls">
+  Мышь / WASD / Стрелки — движение<br>
+  Пробел — рывок (нагрев)<br>
+  Синие зоны — охлаждение<br>
+  Зелёные кресты — лечение<br>
+  Горячий ранит холодного
+</div>
+
+<div id="ingameSettingsIcon" onclick="openPauseMenu()" title="Пауза и настройки">
+  <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+</div>
+
+<div id="rightPanel">
+  <div id="leaderboard">
+    <h3>Убийства</h3>
+    <div id="lbBody"></div>
+  </div>
+  <div id="deathFeedCard">
+    <div id="deathFeed"></div>
+  </div>
+</div>
+
+<div id="minimapWrap">
+  <canvas id="minimap" width="180" height="180"></canvas>
+</div>
+
+<div id="joystick">
+  <div class="joy-base"></div>
+  <div class="joy-knob"></div>
+</div>
+<button id="dashBtn" type="button">Рывок</button>
+
+<div id="mainMenu">
+  <canvas id="menuSnow"></canvas>
+  <div class="menu-card">
+    <div class="settings-icon" onclick="openSettings('menu')" title="Настройки">
+      <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+    </div>
+    <div class="menu-title">BURNOUT.IO</div>
+    <div class="menu-subtitle">Выживи на тепловой арене</div>
+
+    <label class="menu-label" for="nickInput">Ваш никнейм</label>
+    <input id="nickInput" class="menu-input" type="text" maxlength="14" placeholder="Введите ник..." autocomplete="off">
+
+    <label class="menu-label" style="margin-top: 12px;">Ваш цвет</label>
+    <div class="color-picker" id="colorPicker"></div>
+
+    <label class="menu-label">Ваш аксессуар</label>
+    <div class="acc-picker" id="accPicker"></div>
+
+    <button class="menu-btn-play" onclick="startFromMenu()">Играть</button>
+    <button class="menu-btn-rules" onclick="openRules()">Правила игры</button>
+  </div>
+</div>
+
+<div id="pauseModal">
+  <div class="pause-card">
+    <canvas id="pauseSnow"></canvas>
+    <div class="snow-cap"></div>
+    <h2>Пауза</h2>
+    <button class="pause-btn primary" onclick="closePauseMenu()">Продолжить</button>
+    <button class="pause-btn secondary" onclick="openSettings('pause')">Настройки</button>
+    <button class="pause-btn secondary" onclick="openRules()">Правила игры</button>
+    <button class="pause-btn danger" onclick="exitToMainMenu()">Выйти в главное меню</button>
+  </div>
+</div>
+
+<div id="settingsModal">
+  <div class="settings-card">
+    <h2>Настройки</h2>
+
+    <div class="settings-section-title">Управление</div>
+    <div class="setting-row">
+      <label for="controlSelect">Способ управления</label>
+      <select id="controlSelect" class="setting-select">
+        <option value="mouse">Мышь</option>
+        <option value="keyboard">Клавиатура (WASD / стрелки)</option>
+        <option value="touch">Джойстик (сенсор)</option>
+      </select>
+    </div>
+
+    <div class="settings-section-title">Громкость звуков</div>
+    <div class="slider-row">
+      <label for="volDash">Рывок</label>
+      <input type="range" id="volDash" class="vol-slider" min="0" max="100" value="80">
+      <span class="vol-val" id="volDashVal">80%</span>
+    </div>
+    <div class="slider-row">
+      <label for="volCollision">Столкновения</label>
+      <input type="range" id="volCollision" class="vol-slider" min="0" max="100" value="70">
+      <span class="vol-val" id="volCollisionVal">70%</span>
+    </div>
+    <div class="slider-row">
+      <label for="volKill">Убийства</label>
+      <input type="range" id="volKill" class="vol-slider" min="0" max="100" value="85">
+      <span class="vol-val" id="volKillVal">85%</span>
+    </div>
+    <div class="slider-row">
+      <label for="volBurnout">Сгорание</label>
+      <input type="range" id="volBurnout" class="vol-slider" min="0" max="100" value="80">
+      <span class="vol-val" id="volBurnoutVal">80%</span>
+    </div>
+
+    <div class="setting-row" style="margin-top: 6px;">
+      <label>Звуки ботов</label>
+      <div id="toggleBotSounds" class="toggle" onclick="toggleSetting(this, 'botSounds')"></div>
+    </div>
+
+    <div class="settings-section-title">Анимации и эффекты</div>
+    <div class="setting-row">
+      <label>Анимация столкновений</label>
+      <div id="toggleCollisions" class="toggle" onclick="toggleSetting(this, 'collisions')"></div>
+    </div>
+    <div class="setting-row">
+      <label>Анимация смерти</label>
+      <div id="toggleDeaths" class="toggle" onclick="toggleSetting(this, 'deaths')"></div>
+    </div>
+    <div class="setting-row">
+      <label>Цифры урона</label>
+      <div id="toggleDamageNumbers" class="toggle" onclick="toggleSetting(this, 'dmgNumbers')"></div>
+    </div>
+    <div class="setting-row">
+      <label>Сетка на фоне</label>
+      <div id="toggleGrid" class="toggle" onclick="toggleSetting(this, 'grid')"></div>
+    </div>
+    <div class="setting-row">
+      <label>Покачивание 3D-фишек</label>
+      <div id="toggleBob" class="toggle" onclick="toggleSetting(this, 'bob')"></div>
+    </div>
+
+    <div class="settings-actions">
+      <button class="settings-reset" onclick="resetSettings()">Сброс</button>
+      <button id="settingsCloseBtn" class="settings-close" onclick="closeSettings()">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div id="resultModal">
+  <div class="modal-card">
+    <div id="modalTitle" class="modal-title">Поражение</div>
+    <div id="modalSubtitle" class="modal-subtitle"></div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <button class="modal-btn" onclick="onRestartFromResult()">Играть снова</button>
+    <button class="modal-btn-reward" id="btnRevive" onclick="tryReviveWithAd()">Продолжить за рекламу</button>
+    <div class="modal-hint">Enter — играть снова &nbsp;·&nbsp; Esc — в главное меню</div>
+  </div>
+</div>
+
+<div id="rulesModal">
+  <div class="rules-card">
+    <h2>Правила игры</h2>
+    <div class="rules-grid">
+    <div class="rule-item"><span class="rule-num">1</span><span><b>Цель.</b> Выжить на тепловой арене как можно дольше и набрать больше всех убийств. Таблица лидеров справа показывает лучших по убийствам.</span></div>
+    <div class="rule-item"><span class="rule-num">2</span><span><b>Управление.</b> Мышь — движение за курсором. В настройках можно включить клавиатуру (WASD / стрелки) или джойстик на сенсорном экране. Пробел или кнопка «Рывок» — рывок.</span></div>
+    <div class="rule-item"><span class="rule-num">3</span><span><b>Температура.</b> Движение и рывок нагревают вас. При 100% вы сгораете.</span></div>
+    <div class="rule-item"><span class="rule-num">4</span><span><b>Охлаждение.</b> В синих зонах температура падает быстрее, чем вне зон.</span></div>
+    <div class="rule-item"><span class="rule-num">5</span><span><b>Скорость.</b> Чем горячее вы, тем быстрее двигаетесь. Но высокий нагрев ведёт к сгоранию.</span></div>
+    <div class="rule-item"><span class="rule-num">6</span><span><b>Бой.</b> При столкновении более горячий игрок ранит более холодного. Чем больше разница температур, тем сильнее урон. При почти равной температуре урона нет.</span></div>
+    <div class="rule-item"><span class="rule-num">7</span><span><b>Здоровье.</b> Зелёные кресты восстанавливают часть здоровья и снова появляются через несколько секунд.</span></div>
+    <div class="rule-item"><span class="rule-num">8</span><span><b>Убийства.</b> Кто нанёс последний урон тому, у кого кончилось здоровье, получает убийство. Сгоревший игрок никому убийство не даёт.</span></div>
+    <div class="rule-item"><span class="rule-num">9</span><span><b>Возрождение.</b> Один раз за матч можно продолжить игру за рекламу.</span></div>
+    <div class="rule-item"><span class="rule-num">10</span><span><b>Мир.</b> Арена бесконечна: боты, синие зоны и зелёные кресты появляются рядом с вами по мере движения.</span></div>
+    </div>
+    <div class="rules-actions">
+      <button class="settings-close" onclick="closeRules()">Понятно</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/snow.js"></script>
+<script src="js/yandex.js"></script>
+<script src="js/mobile.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
