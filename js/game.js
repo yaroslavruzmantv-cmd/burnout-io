@@ -1740,6 +1740,7 @@ function initGame() {
   document.getElementById('rulesModal').classList.remove('show');
   updateSnow();
   YandexSDK.gameplayStart();
+  syncBackGuard();
 }
 
 function restartGame() {
@@ -1784,6 +1785,54 @@ function startFromMenu() {
   YandexSDK.ready();
 }
 
+// ===== Кнопка «Назад» на телефоне =====
+// Открытое меню добавляет запись в историю браузера. Нажатие «Назад»
+// закрывает верхнее меню, как клавиша Esc.
+let backGuard = false;
+
+function topModal() {
+  const isOpen = id => {
+    const el = document.getElementById(id);
+    return !!el && el.classList.contains('show');
+  };
+  if (isOpen('settingsModal')) return 'settings';
+  if (isOpen('rulesModal')) return 'rules';
+  if (isOpen('resultModal')) return 'result';
+  if (isOpen('pauseModal')) return 'pause';
+  return null;
+}
+
+function closeModalByKind(kind) {
+  if (kind === 'settings') closeSettings();
+  else if (kind === 'rules') closeRules();
+  else if (kind === 'result') exitToMainMenu();
+  else if (kind === 'pause') closePauseMenu();
+}
+
+// Приводит историю в соответствие с открытыми меню.
+function syncBackGuard() {
+  const open = !!topModal();
+  if (open && !backGuard) {
+    try {
+      history.pushState({ burnoutBack: 1 }, '');
+      backGuard = true;
+    } catch (e) {
+      backGuard = false;
+    }
+  } else if (!open && backGuard) {
+    backGuard = false;
+    try { history.back(); } catch (e) {}
+  }
+}
+
+window.addEventListener('popstate', () => {
+  backGuard = false;
+  const kind = topModal();
+  if (!kind) return;
+  closeModalByKind(kind);
+  syncBackGuard();
+});
+
 function openSettings(from) {
   initAudio();
   settingsOpenedFrom = from || 'menu';
@@ -1794,6 +1843,7 @@ function openSettings(from) {
   }
   document.getElementById('settingsModal').classList.add('show');
   updateSnow();
+  syncBackGuard();
 }
 
 function closeSettings() {
@@ -1802,15 +1852,18 @@ function closeSettings() {
     document.getElementById('pauseModal').classList.add('show');
   }
   updateSnow();
+  syncBackGuard();
 }
 
 function openRules() {
   initAudio();
   document.getElementById('rulesModal').classList.add('show');
+  syncBackGuard();
 }
 
 function closeRules() {
   document.getElementById('rulesModal').classList.remove('show');
+  syncBackGuard();
 }
 
 function openPauseMenu() {
@@ -1819,6 +1872,7 @@ function openPauseMenu() {
   document.getElementById('pauseModal').classList.add('show');
   YandexSDK.gameplayStop();
   updateSnow();
+  syncBackGuard();
 }
 
 function closePauseMenu() {
@@ -1827,6 +1881,7 @@ function closePauseMenu() {
   lastTime = performance.now();
   YandexSDK.gameplayStart();
   updateSnow();
+  syncBackGuard();
 }
 
 function exitToMainMenu() {
@@ -1845,6 +1900,7 @@ function exitToMainMenu() {
   initAccessoryPicker();
   applySettingsToUI();
   updateSnow();
+  syncBackGuard();
 }
 
 // ===== Лента смертей =====
@@ -1906,6 +1962,7 @@ function grantRevive() {
   YandexSDK.gameplayStart();
   lastTime = performance.now();
   startLoop();
+  syncBackGuard();
 }
 
 function tryReviveWithAd() {
@@ -1968,6 +2025,7 @@ function endGame(killer) {
   }
 
   modal.classList.add('show');
+  syncBackGuard();
 }
 
 // ===== Бой =====
