@@ -291,8 +291,8 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
 
 /* Девять цветов в один ряд на всю ширину карточки. */
 .color-picker {
-  display: grid; grid-template-columns: repeat(9, 1fr);
-  gap: 8px; margin-bottom: 16px; justify-items: center;
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 0; margin-bottom: 16px;
 }
 .color-swatch {
   width: 32px; height: 32px; border-radius: 50%;
@@ -852,7 +852,7 @@ body.in-yandex .rules-card {
   .menu-subtitle { font-size: 11px; margin-bottom: 6px; }
   .menu-label { font-size: 11px; margin-bottom: 4px; }
   .menu-input { padding: 8px 12px; font-size: 15px; }
-  .color-picker { gap: 4px; margin-bottom: 10px; }
+  .color-picker { gap: 0; margin-bottom: 10px; }
   .color-swatch { width: 24px; height: 24px; box-sizing: border-box; }
   .acc-picker { gap: 4px; }
   .acc-btn { padding: 5px 8px; font-size: 11px; }
