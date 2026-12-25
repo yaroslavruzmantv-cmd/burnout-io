@@ -21,7 +21,7 @@
     'zaeb', 'naeb', 'ueb', 'otueb', 'razyeb', 'dolboeb',
     'mudak', 'mudil', 'mudozvon', 'mudach',
     'gandon', 'gondon', 'droch', 'zalup', 'shluh',
-    'pidor', 'pidar', 'pedik', 'mandavoshk', 'manda', 'shlyu',
+    'pidor', 'pidar', 'pedik', 'mandavoshk', 'manda',     'shlyu', 'zhop', 'shmar', 'huyli', 'pidr', 'eblan', 'sran',
     'govn', 'gnoin', 'srat', 'sraka',
     // английский мат
     'fuck', 'fck', 'fuka', 'fuker', 'fuking', 'motherfuk', 'mfuk', 'fucku',
@@ -52,7 +52,7 @@
     // турецкий / арабский транслит (самое частое)
     'orospu', 'siktir', 'sikeyim', 'amina', 'kahba', 'sharmuta',
     // цифровые замены букв в частых словах
-    'bl9t', '6l9t', '6lyat', 'cyka', 'ckaa', 'naxyi', 'nahyi'
+    'bl9t', '6l9t', '6lyat', 'bl9d', '6l9d', 'cyka', 'ckaa', 'naxyi', 'nahyi'
   ];
 
   const CYR_TO_LAT = {
@@ -93,15 +93,38 @@
     return s.replace(/(.)\1+/g, '$1');
   }
 
+  // Гласные заменяем одним символом: так ловятся «долбаёб», «долбоёб»,
+  // «долбаеб» — везде одна и та же основа.
+  const VOWELS = { a: 1, e: 1, i: 1, o: 1, u: 1, y: 1 };
+  function fold(s) {
+    let out = '';
+    for (const ch of s) out += VOWELS[ch] ? 'a' : ch;
+    return out.replace(/(.)\1+/g, '$1');
+  }
+
+  const CLEAN_ROOTS = ROOTS.filter(r => r.indexOf('?') === -1);
+  // Короткие основы (huy, hui, fag, fuck) ищем точно: после сжатия гласных
+  // они становятся слишком общими (huya -> ha) и ловят нормальные ники.
+  const FOLDED_ROOTS = CLEAN_ROOTS
+    .map(r => fold(r))
+    .filter(r => r.length >= 5);
+
+  function matches(text) {
+    const folded = fold(text);
+    for (let i = 0; i < CLEAN_ROOTS.length; i++) {
+      if (text.indexOf(CLEAN_ROOTS[i]) !== -1) return true;
+    }
+    for (let i = 0; i < FOLDED_ROOTS.length; i++) {
+      if (FOLDED_ROOTS[i] && folded.indexOf(FOLDED_ROOTS[i]) !== -1) return true;
+    }
+    return false;
+  }
+
   function hasProfanity(raw) {
-    const norm = normalize(raw);
     const digits = normalizeDigits(raw);
-    const noDigits = digits.replace(/[0-9]/g, '');   // «су4ка» -> «suka»
-    for (let i = 0; i < ROOTS.length; i++) {
-      const root = ROOTS[i];
-      if (norm.indexOf(root) !== -1) return true;
-      if (digits.indexOf(root) !== -1) return true;
-      if (noDigits.indexOf(root) !== -1) return true;
+    const variants = [normalize(raw), digits, digits.replace(/[0-9]/g, '')];
+    for (let i = 0; i < variants.length; i++) {
+      if (variants[i] && matches(variants[i])) return true;
     }
     return false;
   }

@@ -994,3 +994,8 @@ body.in-yandex .rules-card {
   border-color: #ff4757;
   box-shadow: 0 0 0 3px rgba(255,71,87,0.18);
 }
+
+/* Язык — компактная строка сразу под заголовком настроек. */
+.setting-row-lang { padding: 2px 0 6px; }
+.setting-row-lang label { font-weight: 600; }
+#langSelect { min-width: 132px; }
