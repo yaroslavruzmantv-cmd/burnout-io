@@ -146,6 +146,44 @@
     return v;
   };
 
+  // ---- Горизонтальная ориентация ----
+  let landscapeLockTried = false;
+
+  function tryLockLandscape() {
+    if (!isTouch || landscapeLockTried) return;
+    landscapeLockTried = true;
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        const p = screen.orientation.lock('landscape');
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  function isPortrait() {
+    return window.innerHeight > window.innerWidth;
+  }
+
+  // В вертикальном положении игра закрыта экраном "Поверните телефон".
+  // Поэтому ставим матч на паузу, чтобы игрок не сгорел вслепую.
+  function handleOrientation() {
+    if (!isTouch || !isPortrait()) return;
+    try {
+      if (typeof window.getGameState === 'function') {
+        const s = window.getGameState();
+        if (s.running && !s.paused && !s.gameEnded && typeof window.openPauseMenu === 'function') {
+          window.openPauseMenu();
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (isTouch) {
+    document.addEventListener('pointerdown', tryLockLandscape, { once: true });
+    window.addEventListener('orientationchange', () => setTimeout(handleOrientation, 250));
+    window.addEventListener('resize', handleOrientation);
+  }
+
   // Показываем джойстик только во время игры и только на сенсорном экране.
   function syncUI() {
     if (!isTouch) return;

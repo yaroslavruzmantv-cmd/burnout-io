@@ -2169,7 +2169,7 @@ function updateLeaderboard() {
       return a.name.localeCompare(b.name);
     });
 
-  const top = sorted.slice(0, 10);
+  const top = sorted.slice(0, MOBILE ? 5 : 10);
   const playerInTop = top.includes(player);
 
   let html = '';

@@ -738,3 +738,140 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
 @media (pointer: coarse) {
   body { cursor: default; }
 }
+
+/* ===== Только горизонтальная ориентация ===== */
+#rotateOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  color: #fff;
+  background: radial-gradient(circle at 50% 40%, #1a1a30 0%, #0a0a12 70%);
+}
+#rotateOverlay .rotate-icon {
+  width: 96px;
+  height: 96px;
+  animation: rotateHint 2.4s ease-in-out infinite;
+}
+@keyframes rotateHint {
+  0%, 35% { transform: rotate(0deg); }
+  65%, 100% { transform: rotate(-90deg); }
+}
+#rotateOverlay .rotate-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+#rotateOverlay .rotate-text {
+  font-size: 14px;
+  color: rgba(255,255,255,0.6);
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotateOverlay { display: flex; }
+}
+
+/* ===== Телефон в горизонтальной ориентации ===== */
+@media (orientation: landscape) and (max-height: 520px) {
+  #hud {
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  #ingameSettingsIcon {
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    right: calc(6px + env(safe-area-inset-right, 0px));
+    width: 32px;
+    height: 32px;
+  }
+  #ingameSettingsIcon svg { width: 17px; height: 17px; }
+  #rightPanel {
+    top: calc(44px + env(safe-area-inset-top, 0px));
+    right: calc(6px + env(safe-area-inset-right, 0px));
+    width: 124px;
+    gap: 4px;
+  }
+  #leaderboard { padding: 6px 8px; font-size: 10px; }
+  #leaderboard h3 { font-size: 8px; margin-bottom: 3px; letter-spacing: 1px; }
+  .lb-row { padding: 1px 0; gap: 6px; }
+  .lb-rank { width: 16px; }
+  #deathFeedCard { display: none; }
+  #minimapWrap {
+    width: 84px; height: 84px;
+    right: calc(6px + env(safe-area-inset-right, 0px));
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  #tempBarWrap {
+    width: 30vw; max-width: 260px;
+    height: 16px;
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px;
+  }
+  #tempLabel { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); font-size: 11px; }
+  #joystick {
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: 96px;
+    height: 96px;
+  }
+  .joy-knob { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+  #dashBtn {
+    width: 56px; height: 56px;
+    font-size: 9px;
+    right: calc(96px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #mainMenu { padding: 8px; }
+  .menu-card {
+    padding: 14px 20px;
+    max-height: 97vh;
+    border-radius: 16px;
+  }
+  .menu-title { font-size: 26px; margin-bottom: 2px; }
+  .menu-subtitle { font-size: 11px; margin-bottom: 10px; }
+  .menu-label { font-size: 11px; margin-bottom: 4px; }
+  .menu-input { padding: 8px 12px; font-size: 15px; }
+  .color-picker { gap: 6px; margin-bottom: 10px; }
+  .color-swatch { width: 24px; height: 24px; }
+  .acc-picker { gap: 4px; }
+  .acc-btn { padding: 5px 8px; font-size: 11px; }
+  .menu-btn-play { margin-top: 10px; padding: 10px; font-size: 16px; }
+  .menu-btn-rules { margin-top: 6px; padding: 8px; font-size: 13px; }
+  .settings-icon { width: 32px; height: 32px; top: 6px; right: 6px; }
+  .settings-icon svg { width: 16px; height: 16px; }
+
+  .pause-card { padding: 16px 22px; min-width: 0; width: 100%; max-width: 520px; }
+  .pause-card h2 { font-size: 20px; margin-bottom: 10px; }
+  .pause-btn { padding: 10px; font-size: 14px; margin-bottom: 8px; }
+  #pauseSnow { height: 78px; }
+
+  .modal-card { padding: 16px 20px; min-width: 0; width: 100%; max-width: 620px; max-height: 97vh; }
+  .modal-title { font-size: 22px; }
+  .modal-subtitle { font-size: 13px; margin-bottom: 12px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .stat-item { padding: 6px 10px; }
+  .stat-label { font-size: 11px; }
+  .stat-value { font-size: 14px; }
+  .modal-btn, .modal-btn-reward { min-width: 0; width: 100%; padding: 9px 16px; font-size: 14px; }
+  .modal-hint { margin-top: 8px; font-size: 11px; }
+
+  .settings-card { padding: 14px 18px; max-height: 96vh; }
+  .settings-card h2 { font-size: 18px; margin-bottom: 8px; }
+  .settings-section-title { margin: 8px 0 4px; }
+  .setting-row { padding: 4px 0; }
+  .setting-row label { font-size: 13px; }
+  .slider-row { padding: 3px 0; }
+  .settings-actions { margin-top: 12px; }
+
+  .rules-card { padding: 12px 16px; max-height: 96vh; }
+  .rules-card h2 { font-size: 18px; margin-bottom: 8px; }
+  .rule-item { font-size: 12px; padding: 5px 8px; }
+}
