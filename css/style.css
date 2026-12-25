@@ -320,7 +320,7 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
 }
 
 .menu-btn-play {
-  width: 100%; margin-top: 16px; padding: 14px;
+  margin-top: 0; padding: 14px;
   font-size: 20px; font-weight: 800; letter-spacing: 1px;
   background: linear-gradient(135deg, #4ecdc4, #3bb3aa);
   border: none; border-radius: 12px; cursor: pointer; color: #0a0a12;
@@ -588,7 +588,7 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
 .rule-item b { color: #fff; }
 .rules-actions { display: flex; gap: 10px; margin-top: 10px; }
 .menu-btn-rules {
-  width: 100%; margin-top: 10px; padding: 14px;
+  margin-top: 0; padding: 14px;
   font-size: 15px; font-weight: 700; letter-spacing: 0.5px;
   background: rgba(255,255,255,0.1);
   border: 1px solid rgba(255,255,255,0.2);
@@ -716,8 +716,8 @@ canvas#canvas { display: block; position: fixed; inset: 0; touch-action: none; }
   .menu-card { padding: 16px 20px; max-height: 96vh; }
   .menu-title { font-size: 28px; }
   .menu-subtitle { margin-bottom: 10px; }
-  .menu-btn-play { margin-top: 10px; padding: 10px; }
-  .menu-btn-rules { margin-top: 6px; padding: 9px; }
+  .menu-btn-play { margin-top: 0; padding: 10px; }
+  .menu-btn-rules { margin-top: 0; padding: 9px; }
   #joystick { width: 104px; height: 104px; }
   .joy-knob { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
   #dashBtn { width: 60px; height: 60px; }
@@ -856,8 +856,8 @@ body.in-yandex .rules-card {
   .color-swatch { width: 24px; height: 24px; box-sizing: border-box; }
   .acc-picker { gap: 4px; }
   .acc-btn { padding: 5px 8px; font-size: 11px; }
-  .menu-btn-play { margin-top: 6px; padding: 10px; font-size: 16px; }
-  .menu-btn-rules { margin-top: 4px; padding: 8px; font-size: 13px; }
+  .menu-btn-play { margin-top: 0; padding: 10px; font-size: 16px; }
+  .menu-btn-rules { margin-top: 0; padding: 8px; font-size: 13px; }
   .settings-icon { width: 32px; height: 32px; top: 6px; right: 6px; }
   .settings-icon svg { width: 16px; height: 16px; }
 
@@ -983,9 +983,14 @@ body.in-yandex .rules-card {
 #langSelect { min-width: 132px; }
 
 /* ===== Косметика ===== */
+.menu-buttons {
+  display: flex; gap: 8px; margin-top: 16px;
+}
+.menu-buttons > button {
+  flex: 1; width: auto; margin-top: 0;
+}
 .menu-btn-cosmetics {
-  width: 100%;
-  margin-top: 4px;
+  margin-top: 0;
   padding: 14px;
   font-size: 15px;
   font-weight: 700;
